@@ -51,3 +51,4 @@ h4{font-size:16px;font-weight:600;color:#fff;margin:18px 0 2px}.intro{margin-bot
 @media(max-width:760px){.top,.row{display:block}.acts{margin-top:12px}.opts{flex-wrap:wrap}}
 @media(max-width:620px){.view{flex:1}.view button{flex:1;padding:0 6px}.pick{width:100%}.pick select{flex:1}.lab,#pres,.q.num{display:none}.lab.big{display:block;font-size:31px}#els{gap:4px}#els:has(:nth-child(4)) b{font-size:17px}#els:has(:nth-child(4)) span{font-size:13px;font-stretch:75%}#play{width:46px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
+.tests th[scope=row]{white-space:normal;text-align:left}
