@@ -27,3 +27,7 @@ Sources: Election Commission of India and TCPD results data; DataMeet boundaries
 ## Parties tab
 
 `parties.js` holds each party's reported support base, its sources and the Lokniti-CSDS post-poll figures. The figures are statewide survey estimates, often for alliances, and must not be shown by district or seat. `tools/build_survey.py` rewrites them from the report's source list.
+
+## 2027 tab
+
+`forecast.js` holds an estimate of the 2027 Assembly election, never a result. `python3 tools/build_forecast.py` writes it; edit the poll list and date at the top of that script when a new statewide poll or seat deal appears. It takes the median vote gap of each agency's latest poll, applies it to how each seat leaned in 2022 and 2024, and runs 20,000 simulations. The error sizes are a judgement. Figures are for alliances only.

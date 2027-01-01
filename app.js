@@ -142,6 +142,30 @@ function parties(){
     + `<label class="chk"><input type="checkbox" data-ls ${ls ? 'checked' : ''}>Include Lok Sabha</label><p class="note">Group figures are estimates from Lokniti-CSDS interviews after each election, not results. Small groups such as Jats and Vaishyas have wide margins of error, and groups were not defined in exactly the same way each time. A dash means no figure.</p>`;
 }
 
+// ---- 2027: an estimate for the whole state, by alliance. Never shown as a result. ----
+const NDA = '<i class="sw" style="background:var(--bjp)"></i>', IND = '<i class="sw" style="background:var(--sp)"></i>';
+const ahead = x => x ? `the ${x > 0 ? 'NDA' : 'SP–Congress side'} is ahead by ${Math.abs(x)} point${Math.abs(x) == 1 ? '' : 's'}` : 'the two sides are level';
+const whatIf = x => { const n = F.grid.find(g => g[0] == x)[1]; return `If ${ahead(x)} in votes:<b>${NDA}NDA ${n}</b><b>${IND}SP–Congress ${403 - n}</b><span>${n >= 202 ? 'NDA majority' : 'SP–Congress majority'}</span>` };
+// The chance of winning decides the wording, so it stays right when the figures are updated.
+const verdict = () => { const p = F.seats.p, q = Math.max(p, 100 - p), s = p >= 50 ? 'The NDA' : 'The SP–Congress side';
+  return q < 60 ? `Too close to call. ${s} has a very slight edge in seats${(p >= 50) == (F.lead > 0) ? '.' : `, but ${F.lead > 0 ? 'the NDA' : 'SP–Congress'} is just ahead in votes.`}` : `${s} is ${q < 75 ? 'ahead, but not safely' : 'the clear favourite'}.` };
+function next(){
+  const s = F.seats, X = n => n / 403 * 100, V = [['NDA', F.nda, 43.7, '--bjp'], ['SP–Cong.', F.ind, 43.5, '--sp'], ['BSP', F.bsp, 9.4, '--bsp'], ['Others', F.oth, 3.4, '--oth']];
+  const span = (n, icon, lo, mid, hi, c) => `<div class="span"><p><b>${icon}${n}</b><b>${mid}</b><span>${lo} to ${hi}</span></p><div class="axis"><i style="left:${X(lo)}%;width:${X(hi - lo)}%;background:${c}"></i><u style="left:${X(mid)}%"></u><s style="left:${X(202)}%"></s></div></div>`;
+  const row = ([n, d, a, b, l, seats]) => `<tr><th scope="row"><a href="${esc(l)}" target="_blank" rel="noopener">${esc(n)}</a><small>${d}</small></th><td>${a == null ? '–' : a.toFixed(1)}</td><td>${b == null ? '–' : b.toFixed(1)}</td><td>${seats ? seats[0] : '–'}</td><td>${seats ? seats[1] : '–'}</td></tr>`;
+  return `<p class="intro">This is an estimate made on ${F.asof} from ${F.polls.length} polls and past results. It is not a result.</p>
+    <h3>Expected vote share</h3><table class="bars"><thead><tr><th>Side</th><th></th><th>2027</th><th>In 2024</th></tr></thead><tbody>${V.map(([n, v, w, c]) => `<tr><th scope="row">${n}</th><td class="bar"><i style="width:${v * 2}%;background:var(${c})"></i></td><td class="b">${pc(v)}</td><td>${pc(w)}</td></tr>`).join('')}</tbody></table>
+    <p class="note">Shares are for whole alliances. Seat deals are not final, so a figure for each party alone would be a guess.</p>
+    <h3>Expected seats</h3>${span('NDA', NDA, s.lo, s.nda, s.hi, 'var(--bjp)')}${span('SP–Congress', IND, 403 - s.hi, 403 - s.nda, 403 - s.lo, 'var(--sp)')}
+    <p class="note">The bar is the likely range, with a 4 in 5 chance of being right. The dashed line is 202, the majority mark.</p>
+    <p class="odds">In 100 simulated elections, the NDA wins a majority in ${s.p} and SP–Congress in ${100 - s.p}.</p>
+    <h3>Try a different vote gap</h3><label class="slide" for="gap">Move the slider to change who leads in votes, and by how much.</label><input type="range" id="gap" min="${F.grid[0][0]}" max="${F.grid.at(-1)[0]}" step=".5" value="${Math.round(F.lead * 2) / 2}"><output id="if" for="gap">${whatIf(Math.round(F.lead * 2) / 2)}</output>
+    <h3>NDA seats by region</h3><table><thead><tr><th>Region</th><th>Seats</th><th>Won<br>2022</th><th>Ahead<br>2024</th><th>Estimate<br>2027</th></tr></thead><tbody>${F.reg.map(([n, t, e, a, b]) => `<tr><th scope="row">${n}</th><td>${t}</td><td>${a}</td><td>${b}</td><td class="b">${e}</td></tr>`).join('')}</tbody></table>
+    <p class="note">About ${F.close} of the 403 seats are within 5 points either way. The NDA of 2022 did not include the RLD or SBSP.</p>
+    <h3>What this assumes</h3><ul class="plain"><li>The SP and Congress fight together. Talks are going on, but no deal is signed. A split would probably help the NDA.</li><li>The RLD, Apna Dal (S), SBSP and NISHAD Party stay with the BJP.</li><li>The vote gap is the middle value of each agency’s latest poll: ${ahead(F.lead)}. Undecided voters are shared out in proportion.</li><li>Each seat leans as it did on average in 2022 and 2024, and the whole state moves together.</li><li>Polls can be badly wrong. The gap is allowed to miss by about 7 points, which is our judgement.</li><li>Candidates, rebels, the CM Kamal cash scheme and the final voter list are not counted. Seats won by other parties are not estimated, so the two sides add up to 403.</li></ul>
+    <details><summary>Polls used, and other forecasts</summary><table class="polls"><thead><tr class="grp"><th></th><th colspan="2">Votes, %</th><th colspan="2">Seats</th></tr><tr><th>Agency</th><th>NDA</th><th>SP side</th><th>NDA</th><th>SP side</th></tr></thead><tbody>${F.polls.map(row).join('')}<tr><th colspan="5" class="mid">Forecasts that are not surveys, not used here</th></tr>${F.models.map(([n, d, l, z]) => row([n, d, null, null, l, z])).join('')}</tbody></table><p class="note">Seats are each agency’s own figures. News18 and P-Value (NDA 66.6%, SP side 26.4%) is left out because News18 says it does not predict votes.</p></details>`;
+}
+
 const about = `<details><summary>About these figures</summary><ul><li>Results are from the Election Commission of India and the TCPD dataset. Boundaries are from DataMeet.</li><li>Vote shares are for single parties, not alliances, and include NOTA. A party that leaves seats to an ally shows a lower share.</li><li>If two parties win the same number of seats in a place, the one with more votes counts as leading.</li><li>Lok Sabha figures below state level count votes inside each Assembly seat and leave out postal votes.</li><li>The six regions are a grouping of districts made for this site, not official divisions.</li></ul></details>`;
 
 function lead(o){
@@ -153,20 +177,21 @@ function lead(o){
 
 function side(){
   const o = cur, up = []; if (o.k != 'u') up.push(Q.state); if (o.k == 's') up.push(Q.P[slug(o.p.r)], o.p); if (o.k == 'd') up.push(Q.P[slug(o.r)]);
-  const T = [['result', 'Result'], ['trend', 'Trend']]; if (o.k != 's') T.push(['places', {u: 'Regions', r: 'Districts', d: 'Seats'}[o.k]]); if (o.k == 'u') T.push(['parties', 'Parties']);
+  const T = [['result', 'Result'], ['trend', 'Trend']]; if (o.k != 's') T.push(['places', {u: 'Regions', r: 'Districts', d: 'Seats'}[o.k]]); if (o.k == 'u') T.push(['parties', 'Parties'], ['next', '2027']);
   const open = $('side').querySelector('.party[open]')?.dataset.p;
   const t = T.some(x => x[0] == tab) ? tab : 'result';
   $('side').innerHTML = (up.length ? `<nav class="path" aria-label="Place">${up.map(x => `<button data-go="${x.id}">${esc(x.n)}</button><span>/</span>`).join('')}${esc(o.n)}</nav>` : '')
-    + `<h2 tabindex="-1">${esc(o.n)}${o.h ? `<small lang="hi">${o.h}</small>` : ''}</h2><p class="lead">${esc(lead(o))}</p>`
-    + `<div class="tabs" role="tablist">${T.map(([k, n]) => `<button role="tab" data-t="${k}" aria-selected="${k == t}">${n}</button>`).join('')}</div><div role="tabpanel">${{result, trend, places, parties}[t](o)}</div>${about}`;
+    + `<h2 tabindex="-1">${esc(o.n)}${o.h ? `<small lang="hi">${o.h}</small>` : ''}</h2><p class="lead">${esc(t == 'next' ? verdict() : lead(o))}</p>`
+    + `<div class="tabs" role="tablist">${T.map(([k, n]) => `<button role="tab" data-t="${k}" aria-selected="${k == t}">${n}</button>`).join('')}</div><div role="tabpanel">${{result, trend, places, parties, next}[t](o)}</div>${about}`;
   if (t == 'parties' && open) $('side').querySelector(`[data-p="${open}"]`).open = true;
 }
 
 // ---- State and events ----
-const link = () => history.replaceState(null, '', `#${cur.k == 'u' && tab == 'parties' ? 'parties' : cur.id}-${e.y}`);
+const OPEN = {parties: 'parties', next: 'prediction'};
+const link = () => history.replaceState(null, '', `#${cur.k == 'u' && OPEN[tab] || cur.id}-${e.y}`);
 function go(o){ cur = o; link(); paint() }
 function read(){ const m = location.hash.slice(1).match(/^(.*?)(?:-(\d{4}))?$/);
-  cur = Q.P[m[1]] || Q.state; if (m[1] == 'parties') tab = 'parties'; e = EL.find(x => x.y == m[2]) || e; base = null; if (!e.a) ls = true; if (mode && !before(e)) mode = '';
+  cur = Q.P[m[1]] || Q.state; for (const t in OPEN) if (m[1] == OPEN[t]) tab = t; e = EL.find(x => x.y == m[2]) || e; base = null; if (!e.a) ls = true; if (mode && !before(e)) mode = '';
   if (cur.k != 'u') view = cur.k }
 function setLS(on){ ls = on; if (!ls && !e.a) { e = EL[4]; base = null } link(); paint() }
 function setMode(m){ mode = m; base = null; if (mode && !before(e)) e = e.a ? EL[4] : EL[5]; link(); paint() }
@@ -203,7 +228,8 @@ load().then(q => {
   $('find').onkeydown = v => { if (v.key == 'Enter') seek($('find').value, true) };
   $('mode').onchange = () => { stop(); setMode($('mode').value) };
   $('play').onclick = play;
-  $('who').onclick = () => { tab = 'parties'; go(Q.state); $('side').scrollTop = 0; $('side').querySelector('[data-t=parties]').focus({preventScroll: true}); if (innerWidth <= 1000) $('side').scrollIntoView() };
+  document.querySelectorAll('[data-open]').forEach(x => x.onclick = () => { tab = x.dataset.open; go(Q.state); $('side').scrollTop = 0; $('side').querySelector(`[data-t=${tab}]`).focus({preventScroll: true}); if (innerWidth <= 1000) $('side').scrollIntoView() });
+  $('side').addEventListener('input', v => { if (v.target.id == 'gap') $('if').innerHTML = whatIf(+v.target.value) });
   $('pres').onclick = () => { stop(); const o = document.body.classList.toggle('show'); $('pres').setAttribute('aria-pressed', o); $('pres').textContent = o ? 'Exit presentation' : 'Present' };
   document.addEventListener('change', v => { if (v.target.matches('[data-ls],#ls')) { const inner = v.target.id != 'ls'; stop(); setLS(v.target.checked); if (inner) $('side').querySelector('[data-ls]').focus({preventScroll: true}) } });
   document.addEventListener('click', v => { const b = v.target.closest('[data-e],[data-per],[data-go],[data-v],[data-t]'); if (!b) return; const D = b.dataset;
