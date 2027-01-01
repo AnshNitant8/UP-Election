@@ -14,5 +14,7 @@ await g.click('#els [data-e="2024"]');await g.click('[data-t=result]');A.match(a
 await g.click('#side tr.go >> nth=3');A.match(await T('#side h2'),/Rohaniya/);await over('c');await g.click('#view [data-v=s]');await shot('seat');
 await g.uncheck('#ls');A(g.url().endsWith('-2022'));await g.click('.path button >> nth=1');A.match(await T('#side h2'),/Purvanchal/);
 await g.fill('#find','zzz');await g.press('#find','Enter');A.match(await T('#no'),/No place/);await g.fill('#find','');
+await g.click('#who');A.equal(await g.locator('.party').count(),10);await shot('parties');await g.click('[data-p=SP] summary');A.match(await T('[data-p=SP]'),/Muslim394679/);await over('p');await shot('sp');
+await g.click('#els [data-e="2017"]');A(await g.evaluate(()=>document.querySelector('[data-p=SP]').open));await g.check('#ls');A.match(await T('[data-p=SP]'),/Muslim5873\*92/);await g.click('[data-p=INC] summary');A(!/undefined|NaN/.test(await T('#side')));await over('q');await shot('inc');await g.uncheck('#ls');await g.click('#els [data-e="2022"]');A(/#parties-20/.test(g.url()));
 if(w==1366){await g.click('.name');await g.click('#pres');await g.click('#view [data-v=d]');await shot('present');await g.click('#play');await g.waitForTimeout(300);A.match(await T('#ttl'),/2012/);await g.waitForTimeout(2000);A.match(await T('#ttl'),/2017/);await g.click('#pres')}
 A.deepEqual(errs,[]);console.log(w,'ok')}));await b.close()})().catch(e=>{console.error(e);process.exit(1)})

@@ -23,3 +23,7 @@ It is a static site with no build step. Serve this folder with any web server, f
 - To link to a view, use `#place-year`, for example `#varanasi-2022` or `#purvanchal-2017`.
 
 Sources: Election Commission of India and TCPD results data; DataMeet boundaries.
+
+## Parties tab
+
+`parties.js` holds each party's reported support base, its sources and the Lokniti-CSDS post-poll figures. The figures are statewide survey estimates, often for alliances, and must not be shown by district or seat. `tools/build_survey.py` rewrites them from the report's source list.

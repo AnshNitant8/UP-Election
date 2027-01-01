@@ -124,6 +124,25 @@ function places(o){
 
 const mps = d => `<h3>Members of Parliament elected here</h3><table><thead><tr><th>Constituency</th><th>MP</th><th>Vote share</th></tr></thead><tbody>${d.mp.flatMap(m => [2, 3, 4].map(i => `<tr><td>${i == 2 ? esc(m[1]) : ''}</td><td>${esc(m[i][0])}<small>${sw(m[i][1])}${esc(sh(m[i][1]))}, ${2004 + i * 5}</small></td><td class="b">${pc(m[i][2])}</td></tr>`)).join('')}</tbody></table><p class="note">Lok Sabha constituencies can cross district borders.</p>`;
 
+// ---- Parties: who tends to support each one. Statewide only. ----
+const official = (P, x) => { const r = Q.T[x.id], o = (P.r || SMALL[P.p] || {})[x.id]; return o || (r.v[P.p] == null ? null : [r.v[P.p], (r.mp || r.s)[P.p] || 0]) };
+function share(P, x, names){ const S = SURVEY[x.id], pick = g => { const k = S[g] && P.k.find(k => S[g][k] != null); return k ? [S[g][k], k] : null };
+  for (const [i, g] of names.entries()) { const v = pick(g); if (v) return [String(v[0]), v[1] == 'SP-BSP-RLD' || (P.p == 'INC' && v[1] == 'INDIA') ? '*' : i ? '†' : '', v[0]] }
+  if (names[0] == 'Upper castes (all)') { const v = UPPER.map(pick).filter(Boolean).map(v => v[0]); if (v.length) return [`${Math.min(...v)}–${Math.max(...v)}`, '', Math.max(...v)] }
+  return null }
+function groups(P, a){
+  const X = EL.filter(q => !!q.a == !!a), R = ROWS[a].map(([n, ...g]) => [n, X.map(x => share(P, x, g))]), all = R.flatMap(r => r[1]).filter(Boolean).map(v => v[1]);
+  return `<h4>${a ? 'Assembly' : 'Lok Sabha'} surveys: share of each group backing ${P.p == 'BJP' ? 'the BJP or its alliance' : P.p == 'SP' ? 'the SP or its alliance' : a ? 'the party' : 'the party or its alliance'}, %</h4><table class="grps"><thead><tr><th>Group</th>${X.map(x => `<th>${x.y}</th>`).join('')}</tr></thead><tbody>${R.map(([n, v]) => `<tr><th scope="row">${n}</th>${v.map(c => c ? `<td style="--f:${c[2]}%;--c:${col(P.p)}">${c[0]}${c[1]}</td>` : '<td>–</td>').join('')}</tr>`).join('')}</tbody></table>`
+    + (all.includes('†') ? '<p class="note">† Kurmi and Koeri voters were counted together in 2012.</p>' : '') + (all.includes('*') ? `<p class="note">* Joint figure for the alliance: ${P.p == 'INC' ? 'SP and Congress in 2024' : 'SP, BSP and RLD in 2019'}.</p>` : '') }
+function parties(){
+  const X = shown(), ids = P => [...new Set([...P.l, ...(P.k ? ['s12', 's22', ...(ls ? ['s14', 's19', 's24'] : [])] : [])])];
+  return `<p class="intro">Who tends to support each party across the state. No community votes as one block, so read these as tendencies.</p>`
+    + PARTIES.map(P => `<details class="party" name="party" data-p="${esc(P.p)}"><summary>${sw(P.p)}<span><b>${esc(P.n)}</b>${esc(P.b)}</span></summary>${P.t.map(x => `<p>${esc(x)}</p>`).join('')}<h4>Official result</h4><table><thead><tr><th></th>${X.map(x => `<th>${x.y}</th>`).join('')}</tr></thead><tbody><tr><th scope="row">Vote, %</th>${X.map(x => { const v = official(P, x); return `<td>${v ? v[0].toFixed(1) : '–'}</td>` }).join('')}</tr><tr><th scope="row">Seats</th>${X.map(x => { const v = official(P, x); return `<td>${v ? v[1] : '–'}</td>` }).join('')}</tr></tbody></table>`
+      + (P.k ? groups(P, 1) + (ls ? groups(P, 0) : '') : '<p class="note">The surveys give no separate recent figures for this party’s voters.</p>')
+      + `<p class="note">Sources: ${ids(P).map(k => `<a href="${LINKS[k][1]}" target="_blank" rel="noopener">${LINKS[k][0]}</a>`).join(', ')}.</p></details>`).join('')
+    + `<label class="chk"><input type="checkbox" data-ls ${ls ? 'checked' : ''}>Include Lok Sabha</label><p class="note">Group figures are estimates from Lokniti-CSDS interviews after each election, not results. Small groups such as Jats and Vaishyas have wide margins of error, and groups were not defined in exactly the same way each time. A dash means no figure.</p>`;
+}
+
 const about = `<details><summary>About these figures</summary><ul><li>Results are from the Election Commission of India and the TCPD dataset. Boundaries are from DataMeet.</li><li>Vote shares are for single parties, not alliances, and include NOTA. A party that leaves seats to an ally shows a lower share.</li><li>If two parties win the same number of seats in a place, the one with more votes counts as leading.</li><li>Lok Sabha figures below state level count votes inside each Assembly seat and leave out postal votes.</li><li>The six regions are a grouping of districts made for this site, not official divisions.</li></ul></details>`;
 
 function lead(o){
@@ -135,18 +154,20 @@ function lead(o){
 
 function side(){
   const o = cur, up = []; if (o.k != 'u') up.push(Q.state); if (o.k == 's') up.push(Q.P[slug(o.p.r)], o.p); if (o.k == 'd') up.push(Q.P[slug(o.r)]);
-  const T = [['result', 'Result'], ['trend', 'Trend']]; if (o.k != 's') T.push(['places', {u: 'Regions', r: 'Districts', d: 'Seats'}[o.k]]);
+  const T = [['result', 'Result'], ['trend', 'Trend']]; if (o.k != 's') T.push(['places', {u: 'Regions', r: 'Districts', d: 'Seats'}[o.k]]); if (o.k == 'u') T.push(['parties', 'Parties']);
+  const open = $('side').querySelector('.party[open]')?.dataset.p;
   const t = T.some(x => x[0] == tab) ? tab : 'result';
   $('side').innerHTML = (up.length ? `<nav class="path" aria-label="Place">${up.map(x => `<button data-go="${x.id}">${esc(x.n)}</button><span>/</span>`).join('')}${esc(o.n)}</nav>` : '')
     + `<h2 tabindex="-1">${esc(o.n)}${o.h ? `<small lang="hi">${o.h}</small>` : ''}</h2><p class="lead">${esc(lead(o))}</p>`
-    + `<div class="tabs" role="tablist">${T.map(([k, n]) => `<button role="tab" data-t="${k}" aria-selected="${k == t}">${n}</button>`).join('')}</div><div role="tabpanel">${{result, trend, places}[t](o)}</div>${about}`;
+    + `<div class="tabs" role="tablist">${T.map(([k, n]) => `<button role="tab" data-t="${k}" aria-selected="${k == t}">${n}</button>`).join('')}</div><div role="tabpanel">${{result, trend, places, parties}[t](o)}</div>${about}`;
+  if (t == 'parties' && open) $('side').querySelector(`[data-p="${open}"]`).open = true;
 }
 
 // ---- State and events ----
-const link = () => history.replaceState(null, '', `#${cur.id}-${e.y}`);
+const link = () => history.replaceState(null, '', `#${cur.k == 'u' && tab == 'parties' ? 'parties' : cur.id}-${e.y}`);
 function go(o){ cur = o; link(); paint() }
 function read(){ const m = location.hash.slice(1).match(/^(.*?)(?:-(\d{4}))?$/);
-  cur = Q.P[m[1]] || Q.state; e = EL.find(x => x.y == m[2]) || e; base = null; if (!e.a) ls = true; if (mode && !before(e)) mode = '';
+  cur = Q.P[m[1]] || Q.state; if (m[1] == 'parties') tab = 'parties'; e = EL.find(x => x.y == m[2]) || e; base = null; if (!e.a) ls = true; if (mode && !before(e)) mode = '';
   if (cur.k != 'u') view = cur.k }
 function setLS(on){ ls = on; if (!ls && !e.a) { e = EL[4]; base = null } link(); paint() }
 function setMode(m){ mode = m; base = null; if (mode && !before(e)) e = e.a ? EL[4] : EL[5]; link(); paint() }
@@ -182,12 +203,13 @@ load().then(q => {
   $('find').onkeydown = v => { if (v.key == 'Enter') seek($('find').value, true) };
   $('mode').onchange = () => { stop(); setMode($('mode').value) };
   $('play').onclick = play;
+  $('who').onclick = () => { tab = 'parties'; go(Q.state); $('side').scrollTop = 0; $('side').querySelector('[data-t=parties]').focus({preventScroll: true}); if (innerWidth <= 1000) $('side').scrollIntoView() };
   $('pres').onclick = () => { stop(); const o = document.body.classList.toggle('show'); $('pres').setAttribute('aria-pressed', o); $('pres').textContent = o ? 'Exit presentation' : 'Present' };
   document.addEventListener('change', v => { if (v.target.matches('[data-ls],#ls')) { const inner = v.target.id != 'ls'; stop(); setLS(v.target.checked); if (inner) $('side').querySelector('[data-ls]').focus({preventScroll: true}) } });
   document.addEventListener('click', v => { const b = v.target.closest('[data-e],[data-per],[data-go],[data-v],[data-t]'); if (!b) return; const D = b.dataset;
     if (D.e || D.per) { stop(); const y = (D.per || D.e).split('-'); e = EL.find(x => x.y == y.at(-1)); base = D.per ? EL.find(x => x.y == y[0]) : null; link(); paint(); $('els').querySelector('[aria-pressed=true]').focus({preventScroll: true}) }
     else if (D.v) { view = D.v; draw() }
-    else if (D.t) { tab = D.t; side(); $('side').querySelector(`[data-t=${tab}]`).focus({preventScroll: true}) }
+    else if (D.t) { tab = D.t; link(); side(); $('side').querySelector(`[data-t=${tab}]`).focus({preventScroll: true}) }
     else { go(Q.P[D.go]); $('side').scrollTop = 0; const h = $('side').querySelector('h2'); h.focus({preventScroll: true}); const t = h.getBoundingClientRect().top; if (t < 0) h.scrollIntoView({block: 'center'}) } });
   const tap = o => go(o == cur ? Q.state : o);
   $('m').onclick = v => { const o = place(v.target); if (o) tap(o) };
