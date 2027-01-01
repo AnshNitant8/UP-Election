@@ -14,12 +14,14 @@ POLLS = [
  ('Electoral Index', 'Nov 2026', 46, 39, 10, None, 'https://www.pollswatch.com/uttar-pradesh/assembly-2027/surveys/electoral-index', ['242', '161'], 0, 1),
  ('Survey Sarva', 'Nov 2026', 39.8, 40, 6.2, 8, 'https://warroomanalytics.com/uttar-pradesh/polls', ['192–202', '196–206'], 1, 1),
  ('Vote Vibe', 'Nov 2026', 41.9, 39.1, 6.4, 7.8, 'https://warroomanalytics.com/uttar-pradesh/polls', None, 1, 1),
- ('Ballot Trends', 'Oct 2026', 40, 39, 12, None, 'https://www.pollswatch.com/uttar-pradesh/assembly-2027/surveys/ballot-trends', ['150–210', '160–180'], 0, 0),
+ ('Ballot Trends', 'Oct 2026', 40, 39, None, None, 'https://www.pollswatch.com/uttar-pradesh/assembly-2027/surveys/ballot-trends', ['150–210', '160–180'], 0, 0),
  ('Janta Ki Awaz', 'Oct 2026', 38.5, 40, 8.5, None, 'https://warroomanalytics.com/uttar-pradesh/polls', ['183–192', '195–204'], 1, 0),
- ('Matrize', 'Sep 2026', 44, 38, None, None, 'https://www.theweek.in/news/india/2026/09/29/new-survey-predicts-results-of-2027-uttar-pradesh-elections-decisive-victory.html', ['267', '132'], 0, 0),
+ ('Matrize', 'Sep 2026', 44, 38, 8, None, 'https://www.theweek.in/news/india/2026/09/29/new-survey-predicts-results-of-2027-uttar-pradesh-elections-decisive-victory.html', ['267', '132'], 0, 0),
  ('Spick Media', 'Sep 2026', 42.13, 39.73, 10.96, None, 'https://spickmediagroup.in/Home/2026/09/13/spick-medias-uttar-pradesh-survey-nda-projected-to-win-193-seats-india-156', ['193', '156'], 1, 0),
  ('Poll Tracker', 'Aug 2026', 42, 46.5, 2.25, None, 'https://x.com/PollTracker/status/2088661053983051826', ['160–182', '212–229'], 0, 0),
 ]
+# Posted online only. Billion Ballots lists these as predictions, not surveys, so they are marked on the page and TESTS shows the result without them.
+ONLINE = {'Poll Track Bharat', 'Electoral Index', 'Ballot Trends', 'Poll Tracker'}
 # Forecasts by others that are not surveys.
 MODELS = [
  ('WarRoom Analytics', 'Dec 2026', 'https://warroomanalytics.com/uttar-pradesh/polls', ['218', '184']),
@@ -46,12 +48,13 @@ for i, r in enumerate(RN):
 gap = lambda p: up(p, p[2]) - up(p, p[3])
 TESTS = []
 for n, v in (('All %d, middle value' % len(POLLS), lead), ('All %d, plain average' % len(POLLS), st.mean(map(gap, POLLS))),
+             ('Without 4 unverified online polls', st.median(gap(p) for p in POLLS if p[0] not in ONLINE)),
              ('Only those stating a sample size', st.median(gap(p) for p in POLLS if p[8])), ('Only November and December', st.median(gap(p) for p in POLLS if p[9])),
              ('All, plus News18–P-Value', st.median([*map(gap, POLLS), 66.6 - 26.4]))):
     q = summ(sim(v)); TESTS.append([n, round(v, 1), q['nda'], q['p']])
 grid = [x / 2 for x in range(-12, 21)]
 F = dict(asof=ASOF, lead=round(lead, 1), nda=round((two + lead) / 2, 1), ind=round((two - lead) / 2, 1), bsp=round(bsp, 1), seats=summ(w), reg=R,
-  grid=[[x, round(float(sim(x, 0, 2000).sum(1).mean()))] for x in grid], polls=[[p[0], p[1], p[2], p[3], p[6], p[7]] for p in POLLS], models=MODELS, tests=TESTS,
+  grid=[[x, round(float(sim(x, 0, 2000).sum(1).mean()))] for x in grid], polls=[[p[0], p[1] + (', unverified' if p[0] in ONLINE else ''), p[2], p[3], p[6], p[7]] for p in POLLS], models=MODELS, tests=TESTS,
   close=int((abs(b + lead) < 5).sum()))
 F['oth'] = round(100 - F['nda'] - F['ind'] - F['bsp'], 1)
 (H / '../forecast.js').write_text('// Written by tools/build_forecast.py. An estimate, never a result.\nconst F = ' + json.dumps(F, ensure_ascii=False, separators=(',', ':')) + ';\n')
