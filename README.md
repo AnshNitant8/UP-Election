@@ -35,3 +35,9 @@ Built in `app.js` from official results only. Closest: won by less than 5 points
 ## 2027 tab
 
 `forecast.js` holds an estimate of the 2027 Assembly election, never a result. `python3 tools/build_forecast.py` writes it; edit the poll list and date at the top of that script when a new statewide poll or seat deal appears. It takes the median vote gap of each agency's latest poll, applies it to how each seat leaned in 2022 and 2024, and runs 20,000 simulations. The error sizes are a judgement. Figures are for alliances only.
+
+## 2027 status and reserved seats
+
+`status.js` is the one file to edit when election news changes: seat deals, candidates named, MLAs who changed party, vacancies and by-elections. Update `asof` at the same time and give every line a source. The "Holds now" table, the notes on seat pages and the marks in the battleground lists are worked out from it. In-charges are not candidates unless the party says so.
+
+Turnout is valid votes (with NOTA) as a share of registered voters, for Assembly elections only.

@@ -10,8 +10,8 @@ const shown = () => EL.filter(x => ls || x.a);
 // Change is only ever measured between two elections of the same type.
 const before = x => EL.filter(y => y.a == x.a && y.y < x.y).pop() || null;
 const from = () => mode && base ? base : before(e);
-const periods = () => [1, 0].filter(a => a || ls).flatMap(a => { const [x, y, z] = EL.filter(q => !!q.a == !!a); return [[x, y], [y, z], [x, z]] });
-const val = (o, x, p) => x ? p[0] == '@' ? o.e[x.id].a[+(p == '@S')] : o.e[x.id].v[p] : null;
+const periods = () => [1, 0].filter(a => a || (ls && mode != 'TO')).flatMap(a => { const [x, y, z] = EL.filter(q => !!q.a == !!a); return [[x, y], [y, z], [x, z]] });
+const val = (o, x, p) => x ? p == 'TO' ? o.e[x.id].to : p[0] == '@' ? o.e[x.id].a[+(p == '@S')] : o.e[x.id].v[p] : null;
 // Seats by alliance, and who leads: by party, or by alliance when that view is on. A tie goes to the side with more votes.
 const sides = (s, x) => { const c = {}; for (const p in s) { const k = side2(p, x); c[k] = (c[k] || 0) + s[p] } return c };
 const top = (o, x = e) => { const r = o.e[x.id]; if (!ally) return r.l; if (r.w) return side2(r.l, x); const c = sides(r.s, x); return Object.keys(c).sort((a, b) => c[b] - c[a] || (val(o, x, b) || 0) - (val(o, x, a) || 0))[0] };
@@ -24,7 +24,7 @@ const sw = p => `<i class="sw" style="background:${col(p)}"></i>`;
 const layer = () => view == 'r' ? Q.R : view == 'd' ? Q.D : Q.L;
 const place = t => t.dataset.k ? Q.P[t.dataset.k] : null;
 
-const winFill = o => battle() ? (BF[bf].set.has(o) ? col(o.e[e.id].l) : 'var(--up1)') : col(top(o));
+const winFill = o => battle() ? (BF[which()].set.has(o) ? col(o.e[e.id].l) : 'var(--up1)') : col(top(o));
 const changeFill = n => `color-mix(in srgb, var(--${n > 0 ? 'up' : 'down'}) ${Math.round(Math.min(1, Math.abs(n) / lim) * 90)}%, var(--zero))`;
 
 function draw(){
@@ -39,7 +39,7 @@ function draw(){
 function paint(){
   const b = from();
   // The colour scale fits the largest change on the map, from 10 to 40 points.
-  if (mode) { const c = layer().map(o => Math.abs(diff(o, e, mode, b) || 0)).sort((x, y) => x - y); lim = Math.min(40, Math.max(10, Math.ceil(c[Math.floor(c.length * .95)] / 10) * 10)) }
+  if (mode) { const c = layer().map(o => Math.abs(diff(o, e, mode, b) || 0)).sort((x, y) => x - y); const q = c[Math.floor(c.length * .95)]; lim = q <= 5 ? 5 : Math.min(40, Math.ceil(q / 10) * 10) }
   $('m').querySelectorAll('[data-k]').forEach(p => { const o = place(p), n = mode && diff(o, e, mode, b); p.style.fill = !mode ? winFill(o) : n == null ? 'var(--none)' : changeFill(n) });
   $('m').querySelectorAll('[data-l]').forEach(x => {
     const o = Q.P[x.dataset.l], n = mode ? diff(o, e, mode, b) : val(o, e, top(o)), t = n == null ? '' : mode ? sign(n, view == 'r' ? 1 : 0) : Math.round(n);
@@ -57,12 +57,12 @@ function paint(){
 }
 
 function head(){
-  if (battle()) return BF[bf].head();
+  if (battle()) return BF[which()].head();
   const L = layer(), what = NOUN[view];
   if (mode) {
     const b = from(), c = L.map(o => diff(o, e, mode, b)), ok = c.filter(n => n != null), up = ok.filter(n => n > 0).length, t = diff(Q.state, e, mode, b), miss = L.length - ok.length;
-    $('ttl').textContent = `${nm(mode)} vote share rose in ${up == L.length ? 'all ' + up : up + ' of ' + L.length} ${what}, ${b.y} to ${e.y}`;
-    $('sub').innerHTML = `${e.t} elections. Across the state its share went from ${pc(val(Q.state, b, mode))} to ${pc(val(Q.state, e, mode))}.` + (miss ? ` Grey: the party did not stand in both elections (${miss} ${what}).` : '');
+    $('ttl').textContent = `${nm(mode)}${mode == 'TO' ? '' : ' vote share'} rose in ${up == L.length ? 'all ' + up : up + ' of ' + L.length} ${what}, ${b.y} to ${e.y}`;
+    $('sub').innerHTML = `${e.t} elections. Across the state ${mode == 'TO' ? 'it' : 'its share'} went from ${pc(val(Q.state, b, mode))} to ${pc(val(Q.state, e, mode))}.` + (miss ? ` Grey: the party did not stand in both elections (${miss} ${what}).` : '');
     $('key').innerHTML = `<span>Fell ${lim} points<i class="ramp"></i>Rose ${lim} points</span>` + (view == 's' ? '' : '<span class="q num">Numbers are percentage points</span>');
     return;
   }
@@ -92,13 +92,13 @@ function alliance(o){
 
 function result(o){
   const r = o.e[e.id], b = from();
-  if (ally && o.k != 's') return alliance(o);
+  if (ally && o.k != 's') return alliance(o) + turnout(o);
   if (o.k == 's') { const w = r.w;
-    return `<table><thead><tr><th>${e.a ? 'Candidate' : 'Lok Sabha candidate'}</th><th>Vote share</th>${b ? `<th>${sinceHead()}</th>` : ''}</tr></thead><tbody>${[[w[0], w[1], w[2]], [w[3], w[4], w[5]]].map(([c, p, v], i) => `<tr><td>${esc(c)}<small>${sw(p)}${esc(nm(p))}${i ? ', runner-up' : ''}</small></td><td class="b">${pc(v)}</td>${b ? `<td>${chg(diff(o, e, p, b))}</td>` : ''}</tr>`).join('')}</tbody></table>` }
+    return `<table><thead><tr><th>${e.a ? 'Candidate' : 'Lok Sabha candidate'}</th><th>Vote share</th>${b ? `<th>${sinceHead()}</th>` : ''}</tr></thead><tbody>${[[w[0], w[1], w[2]], [w[3], w[4], w[5]]].map(([c, p, v], i) => `<tr><td>${esc(c)}<small>${sw(p)}${esc(nm(p))}${i ? ', runner-up' : ''}</small></td><td class="b">${pc(v)}</td>${b ? `<td>${chg(diff(o, e, p, b))}</td>` : ''}</tr>`).join('')}</tbody></table>` + basics(o) }
   const seat = r.mp || r.s, V = by(r.v).filter(x => x[1] >= 1).slice(0, 6), top = Math.max(50, V[0][1]), W = by(seat).filter(x => x[1]).slice(0, 8);
   return `<h3>Vote share in ${e.y}</h3><table class="bars"><thead${b ? '' : ' class="off"'}><tr><th>Party</th><th></th><th>Share</th>${b ? `<th>Since ${b.y}</th>` : ''}</tr></thead><tbody>${V.map(([p, v]) => `<tr><th scope="row">${esc(sh(p))}</th><td class="bar"><i style="width:${v / top * 100}%;background:${col(p)}"></i></td><td class="b">${pc(v)}</td>${b ? `<td>${chg(diff(o, e, p, b))}</td>` : ''}</tr>`).join('')}</tbody></table>`
     + (b ? '<p class="note">Change is in percentage points.</p>' : '')
-    + `<h3>${r.mp ? 'MPs elected' : e.a ? 'Seats won' : 'Seats where each party was ahead'}</h3><table><tbody>${W.map(([p, n]) => `<tr><th scope="row">${sw(p)}${esc(nm(p))}</th><td class="b">${n}</td></tr>`).join('')}</tbody></table>` + (o.k == 'd' && ls ? mps(o) : '');
+    + `<h3>${r.mp ? 'MPs elected' : e.a ? 'Seats won' : 'Seats where each party was ahead'}</h3><table><tbody>${W.map(([p, n]) => `<tr><th scope="row">${sw(p)}${esc(nm(p))}</th><td class="b">${n}</td></tr>`).join('')}</tbody></table>` + turnout(o) + (o.k == 'd' && ls ? mps(o) : '');
 }
 
 function chart(o, P, a){
@@ -162,6 +162,40 @@ function parties(){
     + `<label class="chk"><input type="checkbox" data-ls ${ls ? 'checked' : ''}>Include Lok Sabha</label><p class="note">Group figures are estimates from Lokniti-CSDS interviews after each election, not results. Small groups such as Jats and Vaishyas have wide margins of error, and groups were not defined in exactly the same way each time. A dash means no figure.</p>`;
 }
 
+// ---- Seat basics ----
+const turnout = o => `<h3>Turnout</h3><table><thead><tr>${[0, 2, 4].map(i => `<th class="c">${EL[i].y}</th>`).join('')}</tr></thead><tbody><tr>${[0, 2, 4].map(i => { const d = diff(o, EL[i], 'TO'); return `<td class="c b">${pc(o.e[EL[i].id].to)}${d == null ? '' : `<small class="${cls(d)}">${sign(d)}</small>`}</td>` }).join('')}</tr></tbody></table>`;
+const MON = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+const month = d => `${MON[d.slice(5, 7) - 1]} ${d.slice(0, 4)}`;
+function basics(o){
+  const t = today(o), c = STATUS.cands.filter(x => x[0] == +o.id.slice(5)), L = [];
+  if (o.res != 'GEN') L.push(`Reserved for ${o.res == 'SC' ? 'Scheduled Caste' : 'Scheduled Tribe'} candidates.`);
+  if (t.b) L.push(`By-election in ${month(t.b[1])}: ${esc(t.b[4])} (${esc(sh(t.b[3]))}) won by ${num(t.b[6])} votes.`);
+  if (t.m) L.push(`${esc(t.m[3])} moved from the ${esc(t.m[1])} to the ${esc(t.m[2])}. ${esc(t.m[4])}`);
+  if (o.id == 'seat-253') L.push(CHAIL);
+  if (t.v) L.push(`Vacant since ${month(t.v[2])}, when the sitting MLA died.`);
+  return turnout(o) + (L.length ? `<h3>About this seat</h3><ul class="plain">${L.map(x => `<li>${x}</li>`).join('')}</ul>` : '')
+    + (c.length ? `<h3>Named for 2027 so far</h3><table><tbody>${c.map(x => `<tr><td>${esc(x[2])}</td><td class="pt">${sw(x[1])}${esc(sh(x[1]))}</td></tr>`).join('')}</tbody></table><p class="note">As of ${STATUS.asof}. Parties can still change names before nominations.</p>` : '');
+}
+
+// ---- 2027 status: deals, names and changes since 2022, all from status.js ----
+const CHAIL = 'Pooja Pal was expelled by the SP in August 2025. She became a BJP state vice-president and was elected to the Legislative Council for the BJP on 31 December 2026.';
+const src = (n, u) => `<a href="${esc(u)}" target="_blank" rel="noopener">${esc(n)}</a>`;
+function status(){
+  const then = {}, now = {}; Q.L.forEach(o => { const a = o.e.AE2022.l, t = today(o); then[a] = (then[a] || 0) + 1; now[t.p || 'Vacant'] = (now[t.p || 'Vacant'] || 0) + 1 });
+  const P = by(then).map(x => x[0]), flips = STATUS.by.filter(b => b[2] != b[3]).length, seat = k => Q.P['seat-' + k];
+  const go = k => `<tr class="go" data-go="seat-${k}"><td><button>${esc(seat(k).n)}</button>`;
+  return `<p class="intro">Where things stood on ${STATUS.asof}. The Election Commission has not announced the voting dates.</p>
+    <h3>Seat deals</h3>${STATUS.deals.map(([w, s, t, n, u]) => `<div class="deal"><p><b>${esc(w)}</b><span>${esc(s)}</span></p><p>${esc(t)} ${src(n, u)}</p></div>`).join('')}
+    <h3>Candidates named so far</h3><table><thead><tr><th>Party</th><th>Names, of 403</th></tr></thead><tbody>${STATUS.named.map(([p, n, t, s, u, s2, u2]) => `<tr><td>${sw(p)}${esc(nm(p))}<small>${esc(t)} ${src(s, u)}${s2 ? ', ' + src(s2, u2) : ''}</small></td><td class="b">${n}</td></tr>`).join('')}</tbody></table>
+    <p class="note">Search for a seat to see who has been named there.</p>
+    <h3>MLAs who changed party</h3><table><thead><tr><th>Seat and MLA</th><th>From</th><th>To</th></tr></thead><tbody>${STATUS.moves.map(([k, a, b, n, t]) => `${go(k)}<small>${esc(n)}. ${esc(t)}</small></td><td class="pt">${sw(a)}${esc(a)}</td><td class="pt">${sw(b)}${esc(b)}</td></tr>`).join('')}</tbody></table>
+    <p class="note">${src('Hindustan Times', STATUS.moves[0][5])}. In Chail, ${CHAIL} Two whole parties also changed sides: the SBSP in 2023 and the RLD in 2024 left the SP for the NDA.</p>
+    <h3>The Assembly, then and now</h3><table><thead><tr><th>Party</th><th>Won in 2022</th><th>Holds now</th></tr></thead><tbody>${[...P, 'Vacant'].map(p => `<tr><th scope="row">${p == 'Vacant' ? '' : sw(p)}${esc(nm(p))}</th><td>${then[p] || 0}</td><td class="b">${now[p] || 0}</td></tr>`).join('')}</tbody></table>
+    <p class="note">Worked out from by-elections, party changes and vacancies. It matches ${src('NetaKaun’s list of MLAs', STATUS.held)}, last checked on 21 December.</p>
+    <details><summary>${STATUS.by.length} by-elections since 2022, ${flips} changed party</summary><table><thead><tr><th>Seat and winner</th><th>In 2022</th><th>Won by</th></tr></thead><tbody>${[...STATUS.by].reverse().map(([k, d, a, b, n, r, m]) => `${go(k)}<small>${esc(n)}, ${month(d)}</small></td><td class="pt">${sw(a)}${esc(a == 'AD(S)' ? 'AD (S)' : a)}</td><td class="pt"><b>${sw(b)}${esc(b == 'AD(S)' ? 'AD (S)' : b)}</b><small>${num(m)} votes</small></td></tr>`).join('')}</tbody></table><p class="note">From Election Commission results. By-elections often have low turnout and do not predict a general election.</p></details>
+    <details><summary>${STATUS.vacant.length} vacant seats</summary><table><tbody>${STATUS.vacant.map(([k, p, d]) => `${go(k)}<small>Since ${month(d)}</small></td><td class="pt">${sw(p)}held by the ${esc(p)}</td></tr>`).join('')}</tbody></table></details>`;
+}
+
 // ---- 2027: an estimate for the whole state, by alliance. Never shown as a result. ----
 const NDA = '<i class="sw" style="background:var(--bjp)"></i>', IND = '<i class="sw" style="background:var(--sp)"></i>';
 const SIGNS = [
@@ -198,9 +232,10 @@ function next(){
 }
 
 // ---- Battleground: what past results say about each seat. Never a forecast for a seat. ----
-const PAGE = {battle: 'Battleground seats', parties: 'Who supports each party', next: '2027 prediction'};
+const PAGE = {battle: 'Battleground seats', res: 'Reserved seats', status: '2027 status', parties: 'Who supports each party', next: '2027 prediction'};
+const MAPPED = {battle: 1, res: 1}, which = () => tab == 'res' ? 'res' : bf;
 let all = false;
-const battle = () => tab == 'battle' && view == 's' && (cur.k == 'u' || cur.k == 's');
+const battle = () => MAPPED[tab] && view == 's' && (cur.k == 'u' || cur.k == 's');
 const gap22 = o => o.m;
 const won = o => [0, 2, 4].map(i => o.e[EL[i].id].l);
 // A seat changed hands when the party changed and the two parties were not allies at the later election.
@@ -217,24 +252,32 @@ const BF = {
     note: 'Seats where the winning party lost both times, in 2017 and again in 2022. A change between two allies does not count. Closest 2022 result first.'},
   safe: {n: 'Safe', pick: L => L.filter(o => new Set(won(o)).size == 1 && gap22(o) >= 10).sort((a, b) => gap22(b) - gap22(a)),
     head(){ title(`${this.list.length} seats have stayed firmly with one party`, 'Coloured seats were won by the same party in 2012, 2017 and 2022, the last time by 10 points or more.', this.list) },
-    note: 'Seats one party won in 2012, 2017 and 2022, the last time by at least 10 points. Widest 2022 margin first.'}};
+    note: 'Seats one party won in 2012, 2017 and 2022, the last time by at least 10 points. Widest 2022 margin first.'},
+  res: {pick: L => L.filter(o => o.res != 'GEN').sort((a, b) => gap22(a) - gap22(b)),
+    head(){ const [p, n] = tally(this.list)[0]; title(`${nm(p)} won ${n} of the ${this.list.length} reserved seats in 2022`, 'Coloured seats are reserved for Scheduled Caste or Scheduled Tribe candidates. The colour is the party that won.', this.list) },
+    note: 'In these seats only Scheduled Caste (84) or Scheduled Tribe (2) candidates can stand, but every voter can vote. Closest 2022 result first.'}};
+// What has changed in a seat since 2022, worked out from STATUS.
+const today = o => { const k = +o.id.slice(5), b = STATUS.by.filter(x => x[0] == k).pop(), m = STATUS.moves.find(x => x[0] == k), v = STATUS.vacant.find(x => x[0] == k); return {b, m, v, p: v ? null : m ? m[2] : b ? b[3] : o.e.AE2022.l} };
+const since = o => { const t = today(o); return t.v ? '<small>Vacant now</small>' : t.p != o.e.AE2022.l ? `<small>${sw(t.p)}${esc(sh(t.p))} holds it now</small>` : '' };
 function ground(){
-  const B = BF[bf], flip = bf == 'flip', L = all ? B.list : B.list.slice(0, 20), P = p => `${sw(p)}${esc(p == 'AD(S)' ? 'AD (S)' : p == 'Peace Party' ? 'Peace' : sh(p))}`;
-  return `<div class="seg" role="group" aria-label="Kind of seat">${Object.entries(BF).map(([k, b]) => `<button data-bf="${k}" aria-pressed="${k == bf}">${b.n} <b>${b.list.length}</b></button>`).join('')}</div><p class="intro">${B.note}</p>
+  const w = which(), B = BF[w], flip = w == 'flip', L = all ? B.list : B.list.slice(0, 20), P = p => `${sw(p)}${esc(p == 'AD(S)' ? 'AD (S)' : p == 'Peace Party' ? 'Peace' : sh(p))}`;
+  const won3 = () => { const X = [EL[0], EL[2], EL[4]], c = X.map(x => { const n = {}; B.list.forEach(o => { const p = KEY[o.e[x.id].l] ? o.e[x.id].l : 'x'; n[p] = (n[p] || 0) + 1 }); return n }), ps = [...new Set(c.flatMap(n => Object.keys(n)))].sort((a, b) => (a == 'x') - (b == 'x') || (c[2][b] || 0) - (c[2][a] || 0) || (c[0][b] || 0) - (c[0][a] || 0));
+    return `<h3>Reserved seats won</h3><table><thead><tr><th>Party</th>${X.map(x => `<th>${x.y}</th>`).join('')}</tr></thead><tbody>${ps.map(p => `<tr><th scope="row">${sw(p)}${p == 'x' ? 'Others' : esc(nm(p))}</th>${c.map(n => `<td>${n[p] || 0}</td>`).join('')}</tr>`).join('')}</tbody></table><h3>Every reserved seat</h3>` };
+  return (w == 'res' ? '' : `<div class="seg" role="group" aria-label="Kind of seat">${Object.entries(BF).filter(([k]) => k != 'res').map(([k, b]) => `<button data-bf="${k}" aria-pressed="${k == bf}">${b.n} <b>${b.list.length}</b></button>`).join('')}</div>`) + `<p class="intro">${B.note}</p>${w == 'res' ? won3() : ''}
     <table class="${flip ? 'flip' : ''}"><thead><tr>${flip ? '<th>Seat</th><th>2012</th><th>2017</th><th>2022</th>' : '<th>Seat and 2022 winner</th><th>Won by</th><th>Ahead in<br>2024</th>'}</tr></thead><tbody>${L.map(o => { const r = o.e.AE2022;
-      return `<tr class="go" data-go="${o.id}"><td><button>${esc(o.n)}</button><small>${flip ? esc(o.p.n) : `${sw(r.l)}${esc(sh(r.l))}, ${esc(o.p.n)}`}</small></td>` + (flip ? won(o).map(p => `<td class="pt">${P(p)}</td>`).join('') : `<td class="b">${gap22(o).toFixed(gap22(o) < 1 ? 2 : 1)} pts<small>${num(r.w[6])} votes</small></td><td class="pt">${P(o.e.LS2024.l)}</td>`) + '</tr>' }).join('')}</tbody></table>
+      return `<tr class="go" data-go="${o.id}"><td><button>${esc(o.n)}</button><small>${flip ? esc(o.p.n) : `${sw(r.l)}${esc(sh(r.l))}, ${esc(o.p.n)}`}</small>${since(o)}</td>` + (flip ? won(o).map(p => `<td class="pt">${P(p)}</td>`).join('') : `<td class="b">${gap22(o).toFixed(gap22(o) < 1 ? 2 : 1)} pts<small>${num(r.w[6])} votes</small></td><td class="pt">${P(o.e.LS2024.l)}</td>`) + '</tr>' }).join('')}</tbody></table>
     ${L.length < B.list.length ? `<button class="more" data-all="1">Show all ${B.list.length} seats</button>` : ''}
-    <p class="note">These are past results, not a prediction of who will win each seat in 2027. By-elections since 2022 are not included.${flip ? '' : ' “Ahead in 2024” is the Lok Sabha vote counted inside the seat.'}</p>`;
+    <p class="note">These are past results, not a prediction of who will win each seat in 2027. By-elections and party changes since 2022 are marked under the seat but do not change the lists.${flip ? '' : ' “Ahead in 2024” is the Lok Sabha vote counted inside the seat.'}</p>`;
 }
 
-const about = `<details><summary>About these figures</summary><ul><li>Results are from the Election Commission of India and the TCPD dataset. Boundaries are from DataMeet.</li><li>Vote shares are for single parties unless you choose “Winning alliance”, and include NOTA. A party that leaves seats to an ally shows a lower share of its own.</li><li>If two parties win the same number of seats in a place, the one with more votes counts as leading.</li><li>Lok Sabha figures below state level count votes inside each Assembly seat and leave out postal votes.</li><li>The six regions are a grouping of districts made for this site, not official divisions.</li></ul></details>`;
+const about = `<details><summary>About these figures</summary><ul><li>Results are from the Election Commission of India and the TCPD dataset. Boundaries are from DataMeet.</li><li>Vote shares are for single parties unless you choose “Winning alliance”, and include NOTA. A party that leaves seats to an ally shows a lower share of its own.</li><li>If two parties win the same number of seats in a place, the one with more votes counts as leading.</li><li>Lok Sabha figures below state level count votes inside each Assembly seat and leave out postal votes.</li><li>Turnout is valid votes, with NOTA, as a share of registered voters. It can be slightly below the official figure, which also counts rejected votes.</li><li>The six regions are a grouping of districts made for this site, not official divisions.</li></ul></details>`;
 
 const allySaid = o => { const t = top(o); return `The ${nm(t)} ${verb(e)} ${seats(o)[t]} of ${o.s.length} seats` };
 function lead(o){
   const r = o.e[e.id];
   if (o.k == 's') { const w = r.w; return `${w[0]} (${sh(w[1])}) ${e.a ? 'won' : 'was ahead'} in ${e.y} by ${num(w[6])} votes.` }
   if (o.k == 'u') { const t = by(ally ? sides(r.mp || r.s, e) : r.mp || r.s)[0]; return `${ally ? 'The ' : ''}${nm(t[0])} won ${t[1]} of ${e.a ? 403 : 80} ${e.a ? 'Assembly' : 'Lok Sabha'} seats in ${e.y}.` }
-  return `${ally ? allySaid(o) : said(o, e)} in ${e.y}.${r.to ? ` Turnout was ${pc(r.to)}.` : ''}`;
+  return `${ally ? allySaid(o) : said(o, e)} in ${e.y}.`;
 }
 
 function side(){
@@ -243,28 +286,28 @@ function side(){
   const open = $('side').querySelector('.party[open]')?.dataset.p, svy = !!$('side').querySelector('.party[open] .svy[open]');
   const t = page || T.some(x => x[0] == tab) ? tab : 'result';
   document.querySelectorAll('.links [data-open]').forEach(x => x.toggleAttribute('aria-current', !!page && x.dataset.open == tab));
-  $('side').innerHTML = (up.length ? `<nav class="path" aria-label="Place">${up.map(x => `<button data-go="${x.id}"${x == Q.state ? ' data-home' : ''}>${esc(x.n)}</button><span>/</span>`).join('')}${o.k == 's' && tab == 'battle' ? '<button data-open="battle">Battleground</button><span>/</span>' : ''}${esc(page || o.n)}</nav>` : '')
+  $('side').innerHTML = (up.length ? `<nav class="path" aria-label="Place">${up.map(x => `<button data-go="${x.id}"${x == Q.state ? ' data-home' : ''}>${esc(x.n)}</button><span>/</span>`).join('')}${o.k == 's' && MAPPED[tab] ? `<button data-open="${tab}">${tab == 'res' ? 'Reserved seats' : 'Battleground'}</button><span>/</span>` : ''}${esc(page || o.n)}</nav>` : '')
     + `<h2 tabindex="-1">${esc(page || o.n)}${o.h && !page ? `<small lang="hi">${o.h}</small>` : ''}</h2>${page && t != 'next' ? '' : `<p class="lead">${esc(t == 'next' ? verdict() : lead(o))}</p>`}`
-    + (page ? '<div class="page">' : `<div class="tabs" role="tablist">${T.map(([k, n]) => `<button role="tab" data-t="${k}" aria-selected="${k == t}">${n}</button>`).join('')}</div><div role="tabpanel">`) + `${{result, trend, places, parties, next, battle: ground}[t](o)}</div>${about}`;
+    + (page ? '<div class="page">' : `<div class="tabs" role="tablist">${T.map(([k, n]) => `<button role="tab" data-t="${k}" aria-selected="${k == t}">${n}</button>`).join('')}</div><div role="tabpanel">`) + `${{result, trend, places, parties, next, battle: ground, res: ground, status}[t](o)}</div>${about}`;
   if (t == 'parties' && open) $('side').querySelector(`[data-p="${open}"]`).open = true;
   if (svy) { const d = $('side').querySelector('.party[open] .svy'); if (d) d.open = true }
 }
 
 // ---- State and events ----
-const OPEN = {parties: 'parties', next: 'prediction', battle: 'battleground'};
-function openPage(k){ stop(); tab = k; cur = Q.state; if (k == 'battle') { view = 's'; mode = ''; ally = false; base = null; e = EL[4]; all = false } link(); draw(); $('side').scrollTop = 0; $('side').querySelector('h2').focus({preventScroll: true}); if (innerWidth <= 1000) (k == 'battle' ? $('ttl') : $('side')).scrollIntoView() }
+const OPEN = {parties: 'parties', next: 'prediction', battle: 'battleground', res: 'reserved', status: 'status'};
+function openPage(k){ stop(); tab = k; cur = Q.state; if (MAPPED[k]) { view = 's'; mode = ''; ally = false; base = null; e = EL[4]; all = false } link(); draw(); $('side').scrollTop = 0; $('side').querySelector('h2').focus({preventScroll: true}); if (innerWidth <= 1000) (MAPPED[k] ? $('ttl') : $('side')).scrollIntoView() }
 const link = () => history.replaceState(null, '', `#${cur.k == 'u' && OPEN[tab] || cur.id}-${e.y}`);
 function go(o){ cur = o; link(); paint() }
 function read(){ const m = location.hash.slice(1).match(/^(.*?)(?:-(\d{4}))?$/);
   cur = Q.P[m[1]] || Q.state; for (const t in OPEN) if (m[1] == OPEN[t]) tab = t; e = EL.find(x => x.y == m[2]) || e; base = null; if (!e.a) ls = true; if (mode && !before(e)) mode = '';
-  if (cur.k != 'u') view = cur.k; if (tab == 'battle' && cur.k == 'u') { view = 's'; e = EL[4]; mode = '' } }
+  if (cur.k != 'u') view = cur.k; if (MAPPED[tab] && cur.k == 'u') { view = 's'; e = EL[4]; mode = '' } }
 function setLS(on){ ls = on; if (!ls && !e.a) { e = EL[4]; base = null } link(); paint() }
-function setMode(m){ if (tab == 'battle') tab = 'result'; ally = m == '@'; mode = ally ? '' : m; base = null; if (mode && !before(e)) e = e.a ? EL[4] : EL[5]; link(); paint() }
+function setMode(m){ if (MAPPED[tab]) tab = 'result'; ally = m == '@'; mode = ally ? '' : m; base = null; if (mode && (!before(e) || (mode == 'TO' && !e.a))) e = e.a || mode == 'TO' ? EL[4] : EL[5]; link(); paint() }
 const icon = on => { $('play').querySelector('path').setAttribute('d', on ? 'M2 1h6v20H2zM12 1h6v20h-6z' : 'M2 1l17 10L2 21z'); $('play').setAttribute('aria-label', on ? 'Pause' : 'Play through the elections') };
 const stop = () => { clearInterval(timer); timer = 0; icon(false) };
 function play(){
   if (timer) return stop();
-  if (tab == 'battle') tab = 'result';
+  if (MAPPED[tab]) tab = 'result';
   const S = mode ? periods().filter(([a, z]) => before(z) == a) : shown().map(x => [null, x]); let i = S.findIndex(([a, z]) => z == e); if (i == S.length - 1) i = -1;
   const next = () => { if (++i >= S.length) return stop(); [base, e] = S[i]; link(); paint() };
   timer = setInterval(next, 2000); icon(true); next();
@@ -278,8 +321,8 @@ function prepare(q){
   Q.R.forEach(o => add(Object.assign(o, {k: 'r', c: o.n == 'Bundelkhand' ? [o.c[0] + 48, o.c[1]] : o.c, id: slug(o.n), h: HI[o.n]})));
   Q.D.forEach(o => add(Object.assign(o, {k: 'd'})));
   Q.D.forEach(d => d.s.forEach(k => { const s = Q.S[k], ev = {};
-    for (const x of EL) { const w = s.e[x.id], v = {}; MAIN.forEach((p, i) => { if (w[7][i] != null) v[p] = w[7][i] }); ev[x.id] = {l: w[1], v, w, a: s.a[x.id]} }
-    add({k: 's', id: 'seat-' + k, n: s.n, m: s.m, d: s.d, p: d, e: ev}) }));
+    for (const x of EL) { const w = s.e[x.id], v = {}; MAIN.forEach((p, i) => { if (w[7][i] != null) v[p] = w[7][i] }); ev[x.id] = {l: w[1], v, w, a: s.a[x.id], to: s.to[x.id]} }
+    add({k: 's', id: 'seat-' + k, n: s.n, m: s.m, res: s.k, d: s.d, p: d, e: ev}) }));
   Q.L = Object.keys(Q.S).map(k => Q.P['seat-' + k]);
   for (const k in BF) { BF[k].list = BF[k].pick(Q.L); BF[k].set = new Set(BF[k].list) }
 }
@@ -290,7 +333,7 @@ load().then(q => {
   $('places').innerHTML = list.map(x => `<option value="${esc(x.t)}">`).join('');
   const seek = (v, loose) => { const t = v.trim().toLowerCase(); $('no').textContent = ''; if (!t) return;
     const x = list.find(y => y.t.toLowerCase() == t) || (loose && (list.find(y => y.n == t) || list.find(y => y.n.startsWith(t))));
-    if (x) { $('find').value = ''; cur = x.o; view = cur.k; if (tab == 'battle' && !battle()) tab = 'result'; link(); draw() } else if (loose) $('no').textContent = 'No place has that name. Try the first few letters.' };
+    if (x) { $('find').value = ''; cur = x.o; view = cur.k; if (MAPPED[tab] && !battle()) tab = 'result'; link(); draw() } else if (loose) $('no').textContent = 'No place has that name. Try the first few letters.' };
   $('find').oninput = () => seek($('find').value);
   $('find').onkeydown = v => { if (v.key == 'Enter') seek($('find').value, true) };
   $('mode').onchange = () => { stop(); setMode($('mode').value) };
@@ -301,7 +344,7 @@ load().then(q => {
   document.addEventListener('click', v => { const b = v.target.closest('[data-e],[data-per],[data-go],[data-v],[data-t],[data-open],[data-bf],[data-all]'); if (!b) return; const D = b.dataset;
     if (D.open) return openPage(D.open);
     if (D.bf || D.all) { if (D.bf) { bf = D.bf; all = false } else all = true; paint(); $('side').querySelector(D.bf ? `[data-bf=${bf}]` : 'tbody tr:nth-child(21) button').focus({preventScroll: true}); return }
-    if (D.e || D.per || D.v) { if (tab == 'battle') tab = 'result' }
+    if (D.e || D.per || D.v) { if (MAPPED[tab]) tab = 'result' }
     if (D.home != null && PAGE[tab]) tab = 'result';
     if (D.e || D.per) { stop(); const y = (D.per || D.e).split('-'); e = EL.find(x => x.y == y.at(-1)); base = D.per ? EL.find(x => x.y == y[0]) : null; link(); paint(); $('els').querySelector('[aria-pressed=true]').focus({preventScroll: true}) }
     else if (D.v) { view = D.v; link(); draw() }

@@ -71,6 +71,10 @@ for e in ES:
     T[e]['a']=sides(q if e[0]=='A' else ge[ge.year==y],SIDES[e])
 # Exact 2022 winning margin in points, for the battleground lists
 for k,z in ae[(ae.year==2022)].groupby('ac_no'): v=z[z.party!='NOTA'].votes.nlargest(2).values; S[int(k)]['m']=round(float((v[0]-v[1])/z.votes.sum()*100),2)
+# Turnout: valid votes (with NOTA, without rejected postal votes) as a share of electors
+for e in ('AE2012','AE2017','AE2022'):
+    T[e]['to']=round(float(w[e+'_valid'].sum()/w[e+'_electors'].sum()*100),1)
+    for k,r in w.iterrows(): S[int(k)].setdefault('to',{})[e]=round(float(r[e+'_valid']/r[e+'_electors']*100),1)
 T['AE2022']['g']=sides(ae[ae.year==2022],NOW)+[sum(n for p,n in T['AE2022']['s'].items() if p in s) for s in NOW]
 for e in ES: print(e,T[e]['a'],[sum(n for p,n in T[e]['s'].items() if p in s) for s in SIDES[e]])
 print('grouped as in 2027',T['AE2022']['g'])
