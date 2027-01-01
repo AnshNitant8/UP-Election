@@ -1,1 +1,25 @@
-# UP-Election
+# UP election map room
+
+An interactive map of Uttar Pradesh election results: 75 districts, 403 Assembly seats and six elections from 2012 to 2024.
+
+It is a static site with no build step. Serve this folder with any web server, for example `python3 -m http.server`, and open `index.html`.
+
+| File | What it holds |
+|---|---|
+| `index.html`, `style.css` | The page and its styles |
+| `app.js` | The map, the details panel and all interaction |
+| `core.js`, `base.css` | Shared helpers and party names |
+| `data.json` | Results and map shapes |
+| `tools/build_data.py` | Makes `data.json` from the cleaned results tables (not included here; edit the paths at the top) |
+| `test/check.js` | Browser check at three screen sizes (needs Playwright; serve the site on port 8123) |
+
+## How to read the figures
+
+- The leading party in a district is the one with the most Assembly seats. If parties are level on seats, the one with more votes leads.
+- In Lok Sabha years the map shows which party was ahead inside each Assembly seat. Those figures leave out postal votes.
+- Vote shares are for single parties, not alliances, and the base includes NOTA.
+- Change in vote share is in percentage points, against the previous election of the same type.
+- The six regions are a grouping of districts made for this site, not official divisions.
+- To link to a view, use `#place-year`, for example `#varanasi-2022` or `#purvanchal-2017`.
+
+Sources: Election Commission of India and TCPD results data; DataMeet boundaries.
