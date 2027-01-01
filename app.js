@@ -20,9 +20,7 @@ const sw = p => `<i class="sw" style="background:${col(p)}"></i>`;
 const layer = () => view == 'r' ? Q.R : view == 'd' ? Q.D : Q.L;
 const place = t => t.dataset.k ? Q.P[t.dataset.k] : null;
 
-// Winner map: party colour, darker where its vote share is higher.
-const depth = o => { const r = o.e[e.id], v = r.w ? r.w[2] : r.v[r.l]; return v == null ? 70 : Math.round(45 + Math.max(0, Math.min(1, (v - 20) / 35)) * 50) };
-const winFill = o => `color-mix(in srgb, ${col(o.e[e.id].l)} ${depth(o)}%, #fff)`;
+const winFill = o => col(o.e[e.id].l);
 const changeFill = n => `color-mix(in srgb, var(--${n > 0 ? 'up' : 'down'}) ${Math.round(Math.min(1, Math.abs(n) / lim) * 90)}%, var(--zero))`;
 
 function draw(){
@@ -38,10 +36,10 @@ function paint(){
   const b = from();
   // The colour scale fits the largest change on the map, from 10 to 40 points.
   if (mode) { const c = layer().map(o => Math.abs(diff(o, e, mode, b) || 0)).sort((x, y) => x - y); lim = Math.min(40, Math.max(10, Math.ceil(c[Math.floor(c.length * .95)] / 10) * 10)) }
-  $('m').querySelectorAll('[data-k]').forEach(p => { const o = place(p), n = mode && diff(o, e, mode, b); p.style.fill = !mode ? winFill(o) : n == null ? '#c3c8d1' : changeFill(n) });
+  $('m').querySelectorAll('[data-k]').forEach(p => { const o = place(p), n = mode && diff(o, e, mode, b); p.style.fill = !mode ? winFill(o) : n == null ? 'var(--none)' : changeFill(n) });
   $('m').querySelectorAll('[data-l]').forEach(x => {
     const o = Q.P[x.dataset.l], r = o.e[e.id], n = mode ? diff(o, e, mode, b) : r.v[r.l], t = n == null ? '' : mode ? sign(n, view == 'r' ? 1 : 0) : Math.round(n);
-    x.classList.toggle('inv', mode ? n != null && Math.abs(n) / lim > .7 : r.l != 'BJP' && depth(o) >= 68);
+    x.classList.toggle('inv', !!mode && n != null && Math.abs(n) / lim < .6);
     const w = o.n.split(' ');
     x.innerHTML = view == 'r' ? [...w, t === '' ? '' : mode ? t : t + '%'].map((s, i) => `<tspan x="${o.c[0]}" dy="${i ? '1.05em' : w.length > 1 ? '-1em' : '-.5em'}">${esc(s)}</tspan>`).join('') : t;
   });
@@ -49,8 +47,8 @@ function paint(){
   $('view').querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x.dataset.v == view));
   $('mode').value = mode; document.querySelectorAll('[data-ls],#ls').forEach(x => x.checked = ls);
   $('els').innerHTML = mode
-    ? periods().map(([a, z]) => `<button data-per="${a.y}-${z.y}" aria-pressed="${a == b && z == e}">${a.y}–${z.y.slice(2)}</button>`).join('')
-    : shown().map(x => `<button data-e="${x.y}" aria-pressed="${x == e}" aria-label="${x.t} ${x.y}">${x.y}${ls ? (x.a ? '' : ' LS') : ''}</button>`).join('');
+    ? periods().map(([a, z]) => `<button data-per="${a.y}-${z.y}" aria-pressed="${a == b && z == e}"><b>${a.y}–${z.y.slice(2)}</b><span>${z.t}</span></button>`).join('')
+    : shown().map(x => `<button data-e="${x.y}" aria-pressed="${x == e}" ><b>${x.y}</b><span>${x.t}</span></button>`).join('');
   head(); side();
 }
 
@@ -67,7 +65,7 @@ function head(){
   const [p, n] = by(c)[0], all = n == L.length ? 'all ' + n : `${n} of ${L.length}`;
   $('ttl').textContent = view == 's' ? `${nm(p)} ${verb(e)} ${all} seats in ${e.y}` : `${nm(p)} led in ${all} ${what} in ${e.y}`;
   $('sub').textContent = `${e.t} election. ` + (view == 's' ? (e.a ? 'Each seat has the colour of the winning party.' : 'Each Assembly seat has the colour of the party that was ahead there.') : `Each ${what.slice(0, -1)} has the colour of the party ${e.a ? 'that won' : 'that was ahead in'} the most seats.`);
-  $('key').innerHTML = by(c).map(([p, n]) => `<span>${sw(p)}${p == 'x' ? 'Others' : esc(nm(p))} ${n}</span>`).join('') + `<span class="q">Darker: higher vote share</span>` + (view == 's' ? '' : '<span class="q num">Numbers: vote share, %</span>');
+  $('key').innerHTML = by(c).map(([p, n]) => `<span>${sw(p)}${p == 'x' ? 'Others' : esc(nm(p))} ${n}</span>`).join('') + (view == 's' ? '' : '<span class="q num">Numbers: vote share, %</span>');
 }
 
 // ---- Details panel ----
@@ -77,13 +75,14 @@ function result(o){
   const r = o.e[e.id], b = from();
   if (o.k == 's') { const w = r.w;
     return `<table><thead><tr><th>${e.a ? 'Candidate' : 'Lok Sabha candidate'}</th><th>Vote share</th>${b ? `<th>${sinceHead()}</th>` : ''}</tr></thead><tbody>${[[w[0], w[1], w[2]], [w[3], w[4], w[5]]].map(([c, p, v], i) => `<tr><td>${esc(c)}<small>${sw(p)}${esc(nm(p))}${i ? ', runner-up' : ''}</small></td><td class="b">${pc(v)}</td>${b ? `<td>${chg(diff(o, e, p, b))}</td>` : ''}</tr>`).join('')}</tbody></table>` }
-  const seat = r.mp || r.s, P = [...new Set([...Object.keys(seat), ...Object.keys(r.v)])].map(p => [p, seat[p] || 0, r.v[p]]).filter(x => x[1] || x[2] >= 2).sort((a, z) => z[1] - a[1] || (z[2] || 0) - (a[2] || 0)).slice(0, 7);
-  return `<table><thead><tr><th>Party</th><th>${r.mp ? 'MPs' : e.a ? 'Seats won' : 'Seats led'}</th><th>Vote share</th>${b ? `<th>${sinceHead()}</th>` : ''}</tr></thead><tbody>${P.map(([p, n, v]) => `<tr><th scope="row">${sw(p)}${esc(nm(p))}</th><td>${n}</td><td class="b">${v == null ? '–' : pc(v)}</td>${b ? `<td>${chg(diff(o, e, p, b))}</td>` : ''}</tr>`).join('')}</tbody></table>`
-    + (b ? '<p class="note">Change is in percentage points.</p>' : '') + (o.k == 'd' && ls ? mps(o) : '');
+  const seat = r.mp || r.s, V = by(r.v).filter(x => x[1] >= 1).slice(0, 6), top = Math.max(50, V[0][1]), W = by(seat).filter(x => x[1]).slice(0, 8);
+  return `<h3>Vote share in ${e.y}</h3><table class="bars"><thead${b ? '' : ' class="off"'}><tr><th>Party</th><th></th><th>Share</th>${b ? `<th>Since ${b.y}</th>` : ''}</tr></thead><tbody>${V.map(([p, v]) => `<tr><th scope="row">${esc(sh(p))}</th><td class="bar"><i style="width:${v / top * 100}%;background:${col(p)}"></i></td><td class="b">${pc(v)}</td>${b ? `<td>${chg(diff(o, e, p, b))}</td>` : ''}</tr>`).join('')}</tbody></table>`
+    + (b ? '<p class="note">Change is in percentage points.</p>' : '')
+    + `<h3>${r.mp ? 'MPs elected' : e.a ? 'Seats won' : 'Seats where each party was ahead'}</h3><table><tbody>${W.map(([p, n]) => `<tr><th scope="row">${sw(p)}${esc(nm(p))}</th><td class="b">${n}</td></tr>`).join('')}</tbody></table>` + (o.k == 'd' && ls ? mps(o) : '');
 }
 
 function chart(o, P, a){
-  const X = EL.filter(q => !!q.a == !!a), W = 376, H = 196, x0 = 26, x1 = W - 92, y0 = 10, y1 = H - 24;
+  const X = EL.filter(q => !!q.a == !!a), W = 376, H = 196, x0 = 26, x1 = W - 102, y0 = 10, y1 = H - 24;
   const top = Math.max(20, Math.ceil(Math.max(...X.flatMap(q => P.map(p => val(o, q, p) || 0))) / 10) * 10), step = top > 40 ? 20 : 10;
   const x = q => x0 + (q.y - X[0].y) / (X[2].y - X[0].y) * (x1 - x0), y = v => y1 - v / top * (y1 - y0);
   let s = ''; for (let g = 0; g <= top; g += step) s += `<line ${g ? '' : 'class="base"'} x1="${x0}" x2="${x1}" y1="${y(g)}" y2="${y(g)}"/><text x="${x0 - 6}" y="${y(g) + 5}" text-anchor="end">${g}</text>`;
@@ -97,7 +96,7 @@ function chart(o, P, a){
   // Keep the end labels at least 16px apart without leaving the chart.
   ends.sort((m, n) => m.y - n.y); ends.forEach((m, i) => { if (i) m.y = Math.max(m.y, ends[i - 1].y + 16) });
   let floor = y1; for (let i = ends.length - 1; i >= 0; i--) { ends[i].y = Math.min(ends[i].y, floor); floor = ends[i].y - 16 }
-  s += ends.map(m => `<text class="end" x="${x1 + 9}" y="${m.y + 5}" style="fill:color-mix(in srgb, ${col(m.p)} 78%, #000)">${esc(m.p == 'INC' ? 'Congress' : m.p == 'AD(S)' ? 'AD (S)' : m.p)} ${m.n.toFixed(1)}</text>`).join('');
+  s += ends.map(m => `<text class="end" x="${x1 + 9}" y="${m.y + 5}" style="fill:color-mix(in srgb, ${col(m.p)} 75%, #fff)">${esc(m.p == 'INC' ? 'Congress' : m.p == 'AD(S)' ? 'AD (S)' : m.p)} ${m.n.toFixed(1)}</text>`).join('');
   return `<svg class="chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="Line chart of ${a ? 'Assembly' : 'Lok Sabha'} vote share. The table below has the same figures.">${s}</svg>`;
 }
 
@@ -171,12 +170,13 @@ function read(){ const m = location.hash.slice(1).match(/^(.*?)(?:-(\d{4}))?$/);
   if (cur.k != 'u') view = cur.k }
 function setLS(on){ ls = on; if (!ls && !e.a) { e = EL[4]; base = null } link(); paint() }
 function setMode(m){ mode = m; base = null; if (mode && !before(e)) e = e.a ? EL[4] : EL[5]; link(); paint() }
-const stop = () => { clearInterval(timer); timer = 0; $('play').textContent = 'Play' };
+const icon = on => { $('play').querySelector('path').setAttribute('d', on ? 'M2 1h6v20H2zM12 1h6v20h-6z' : 'M2 1l17 10L2 21z'); $('play').setAttribute('aria-label', on ? 'Pause' : 'Play through the elections') };
+const stop = () => { clearInterval(timer); timer = 0; icon(false) };
 function play(){
   if (timer) return stop();
   const S = mode ? periods().filter(([a, z]) => before(z) == a) : shown().map(x => [null, x]); let i = S.findIndex(([a, z]) => z == e); if (i == S.length - 1) i = -1;
   const next = () => { if (++i >= S.length) return stop(); [base, e] = S[i]; link(); paint() };
-  timer = setInterval(next, 2000); $('play').textContent = 'Pause'; next();
+  timer = setInterval(next, 2000); icon(true); next();
 }
 
 function prepare(q){

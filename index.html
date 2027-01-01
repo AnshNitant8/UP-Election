@@ -3,33 +3,32 @@
 <head>
 <meta charset="utf-8">
 <title>UP election results map</title>
-<meta name="claude:search" content="Uttar Pradesh election results from 2012 to 2024 on one map, by region, 75 districts or 403 Assembly seats. Shows winners, vote share and how each party's vote rose or fell, with Lok Sabha results as an option. White, navy and serif consulting style; an election atlas.">
+<meta name="claude:search" content="Uttar Pradesh election results from 2012 to 2024 on one map, by region, 75 districts or 403 Assembly seats. Shows winners, vote share and how each party's vote rose or fell, with Lok Sabha results as an option. Dark plum presentation screen led by a large map that plays through the elections; an election atlas.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="icon" href="favicon.svg">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Source+Serif+4:opsz,wght@8..60,400..700&family=Source+Sans+3:wght@400..700&family=Noto+Sans+Devanagari:wght@400&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anek+Latin:wdth,wght@75..125,300..800&family=Anek+Devanagari:wght@400;600&display=swap">
 <link rel="stylesheet" href="base.css">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
 <div class="app">
-  <header>
-    <button class="name" data-go="state">Uttar Pradesh election results</button>
-    <button id="who">Who supports each party</button>
-    <div class="find"><input id="find" list="places" autocomplete="off" aria-label="Find a region, district or seat" placeholder="Find a region, district or seat"><datalist id="places"></datalist><p id="no" role="status"></p></div>
-  </header>
-  <div class="tools">
-    <div class="seg" id="view" role="group" aria-label="Map detail"><button data-v="r">Regions</button><button data-v="d">Districts</button><button data-v="s">Seats</button></div>
-    <label class="pick">Show<select id="mode"><option value="">Winning party</option><option value="BJP">Change in BJP vote</option><option value="SP">Change in SP vote</option><option value="BSP">Change in BSP vote</option><option value="INC">Change in Congress vote</option></select></label>
-    <div class="seg" id="els" role="group" aria-label="Election"></div>
-    <label class="chk"><input type="checkbox" id="ls">Include Lok Sabha</label>
-    <button id="play" class="plain">Play</button>
-    <button id="pres" class="plain" aria-pressed="false">Present</button>
+  <div class="find">
+    <label for="find">Find a region, district or seat</label>
+    <input id="find" list="places" autocomplete="off" placeholder="Type a name"><datalist id="places"></datalist><p id="no" role="status"></p>
+    <div class="links"><button data-go="state">All of Uttar Pradesh</button><button id="who">Who supports each party</button></div>
   </div>
   <main>
-    <h1 id="ttl">Loading results</h1>
-    <p id="sub"></p>
+    <div class="top">
+      <div><h1 id="ttl">Loading results</h1><p id="sub"></p></div>
+      <div class="acts"><div class="view" id="view" role="group" aria-label="Map detail"><button data-v="r">Regions</button><button data-v="d">Districts</button><button data-v="s">403 seats</button></div></div>
+    </div>
     <div class="mapbox"><svg id="m" role="group" aria-label="Map of Uttar Pradesh"></svg></div>
-    <div id="key"></div>
+    <div class="row">
+      <div id="key"></div>
+      <div class="opts"><label class="pick">Show<select id="mode"><option value="">Winning party</option><option value="BJP">Change in BJP vote</option><option value="SP">Change in SP vote</option><option value="BSP">Change in BSP vote</option><option value="INC">Change in Congress vote</option></select></label>
+      <label class="chk"><input type="checkbox" id="ls">Include Lok Sabha</label></div>
+    </div>
+    <div class="time"><button id="play" aria-label="Play through the elections"><svg width="20" height="22" viewBox="0 0 20 22"><path fill="currentColor" d="M2 1l17 10L2 21z"/></svg></button><div id="els" role="group" aria-label="Election"></div><button id="pres" aria-pressed="false">Present</button></div>
   </main>
   <aside id="side" aria-live="polite"></aside>
 </div>
