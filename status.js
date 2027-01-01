@@ -1,10 +1,10 @@
 // The state of play before the 2027 election. Edit by hand when the news changes, then update asof.
 // Every line needs a source. In-charges are not candidates unless the party says so.
 const STATUS = {asof: '1 January 2027',
-// who, state, detail, source, link
+// who, state, detail, source, link (a second source and link are optional)
 deals: [
-  ["SP and Congress", "Not agreed", "The SP is reported to have offered 44 seats on 30 December. The Congress has asked for 76. Akhilesh Yadav says an announcement is close.", "Hindustan Times", "https://www.hindustantimes.com/cities/lucknow-news/2027-uttar-pradesh-polls-sp-makes-counter-offer-of-44-seats-to-congress-101798660324324.html"],
-  ["BJP and its allies", "Not agreed", "Apna Dal (S), NISHAD Party, SBSP and RLD are reported to want about 142 seats between them. The BJP is reported to be thinking of 60 to 70.", "The Statesman", "https://www.thestatesman.com/cities/lucknow/bjp-inclined-to-limit-nda-allies-to-60-seats-in-up-assembly-polls-1503680813.html"],
+  ["SP and Congress", "Not agreed", "The SP offered 44 seats on 30 December. On 1 January the Congress in-charge for UP said that is not acceptable and that the party is preparing for all 403. SP leaders are reported to be ready to add 10 to 12 seats.", "The Federal", "https://thefederal.com/elections-2027/up-elections-2027-congress-rejects-sps-44-seat-offer-ready-to-contest-all-seats-268184", "Hindustan Times", "https://www.hindustantimes.com/india-news/samajwadi-party-may-offer-10-12-more-seats-to-congress-in-48-hours-for-up-2027-polls-101798766751185.html"],
+  ["BJP and its allies", "Not agreed", "Apna Dal (S), NISHAD Party, SBSP and RLD are reported to want about 138 seats between them. The BJP is reported to plan 60, perhaps 10 more, and to aim for a deal by 10 January.", "Amar Ujala", "https://www.amarujala.com/uttar-pradesh/up-election-2027-nda-allies-claim-138-seats-bjp-plans-to-limit-them-to-60-2027-01-01"],
   ["Azad Samaj Party and AIMIM", "Front formed", "They announced a joint front, the Samajik Parivartan Morcha, on 12 November. No seat split has been published.", "Video report", "https://www.youtube.com/shorts/cV03zJbn8Ls"],
   ["BSP", "Alone", "It says it will fight without any alliance.", "Times of India", "https://timesofindia.indiatimes.com/india/up-elections-2027-mayawati-unveils-first-list-of-25-bsp-candidates/articleshow/136781910.cms"]],
 // party, candidates named, note, source, link (a second source and link are optional)
@@ -12,6 +12,7 @@ named: [
   ["BSP", 101, "Five lists from 16 to 28 December. Some names are seat in-charges, who usually become the candidates.", "Indian Express", "https://indianexpress.com/article/political-pulse/up-assembly-elections-2027-bsp-mayawati-announces-first-101-nominees-bets-on-dalit-muslim-outreach-11024399/"],
   ["SP", 6, "Ayodhya in August, then five seats in November. It has also put in-charges in 72 other seats, who are not candidates.", "Election2027.live", "https://election2027.live/news/articles/sp-candidate-list-2027-up.html", "India Today", "https://www.indiatoday.in/india/story/samajwadi-party-names-pawan-pandey-ayodhya-candidate-2027-uttar-pradesh-assembly-polls-2964630-2026-08-05"],
   ["JSD(L)", 3, "Kunda, Babaganj and Vishwanathganj.", "India TV", "https://www.indiatvnews.com/uttar-pradesh/raja-bhaiya-to-contest-from-kunda-eyeing-8th-term-as-jansatta-dal-announces-first-up-election-candidate-list-2026-11-26-1060444"],
+  ["AIMIM", 1, "Sambhal, named on 31 December for its joint front with the Azad Samaj Party.", "Dainik Jagran", "https://www.jagran.com/uttar-pradesh/sambhal-city-asaduddin-owaisi-sambhal-rally-48-hours-violence-justice-akhilesh-yadav-40487590.html"],
   ["BJP", 0, "Its districts have been asked for three or four names a seat.", "UNI", "https://www.uniindia.com/north-india/bjp-steps-up-candidate-selection-process-for-2027-up-assembly-polls/294971"],
   ["INC", 0, "Waiting for the seat deal with the SP.", "NDTV", "https://www.ndtv.com/india-news/up-election-congress-sp-seat-sharing-talks-stalled-congress-no-to-samajwadi-on-candidate-names-and-a-plan-b-jibe-12524933"]],
 // seat number, party, name. BSP seats checked against two lists; 15 names of 28 December against news reports.
@@ -31,6 +32,7 @@ cands: [
   [24, "BSP", "Shamim Ahmed Malik"],
   [36, "BSP", "Amit Handa"],
   [41, "BSP", "Naved Ayaz"],
+  [33, "AIMIM", "Tarannum Aqeel"],
   [41, "SP", "Mahboob Ali"],
   [42, "BSP", "Mumtaz Ali"],
   [44, "BSP", "Vineet Bharala"],

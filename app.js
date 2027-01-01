@@ -185,7 +185,7 @@ function status(){
   const P = by(then).map(x => x[0]), flips = STATUS.by.filter(b => b[2] != b[3]).length, seat = k => Q.P['seat-' + k];
   const go = k => `<tr class="go" data-go="seat-${k}"><td><button>${esc(seat(k).n)}</button>`;
   return `<p class="intro">Where things stood on ${STATUS.asof}. The Election Commission has not announced the voting dates.</p>
-    <h3>Seat deals</h3>${STATUS.deals.map(([w, s, t, n, u]) => `<div class="deal"><p><b>${esc(w)}</b><span>${esc(s)}</span></p><p>${esc(t)} ${src(n, u)}</p></div>`).join('')}
+    <h3>Seat deals</h3>${STATUS.deals.map(([w, s, t, n, u, n2, u2]) => `<div class="deal"><p><b>${esc(w)}</b><span>${esc(s)}</span></p><p>${esc(t)} ${src(n, u)}${n2 ? ', ' + src(n2, u2) : ''}</p></div>`).join('')}
     <h3>Candidates named so far</h3><table><thead><tr><th>Party</th><th>Names, of 403</th></tr></thead><tbody>${STATUS.named.map(([p, n, t, s, u, s2, u2]) => `<tr><td>${sw(p)}${esc(nm(p))}<small>${esc(t)} ${src(s, u)}${s2 ? ', ' + src(s2, u2) : ''}</small></td><td class="b">${n}</td></tr>`).join('')}</tbody></table>
     <p class="note">Search for a seat to see who has been named there.</p>
     <h3>MLAs who changed party</h3><table><thead><tr><th>Seat and MLA</th><th>From</th><th>To</th></tr></thead><tbody>${STATUS.moves.map(([k, a, b, n, t]) => `${go(k)}<small>${esc(n)}. ${esc(t)}</small></td><td class="pt">${sw(a)}${esc(a)}</td><td class="pt">${sw(b)}${esc(b)}</td></tr>`).join('')}</tbody></table>
