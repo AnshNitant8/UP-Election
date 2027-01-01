@@ -41,10 +41,7 @@ b = np.array([rel(k) for k in ks]); ri = np.array([RN.index(reg[k]) for k in ks]
 def sim(mu, sd=7, T=20000):
     g = np.random.default_rng(7); return b + g.normal(mu, sd, (T, 1)) + g.normal(0, 2.5, (T, 6))[:, ri] + g.normal(0, 8, (T, 403)) > 0
 def summ(w): n = w.sum(1); return dict(nda=round(float(n.mean())), lo=int(np.percentile(n, 10)), hi=int(np.percentile(n, 90)), p=round(float((n >= 202).mean()) * 100))
-w = sim(lead); R = []
-for i, r in enumerate(RN):
-    c = lambda q: sum(reg[k] == r and A[k]['w'] in SIDE[0][q] for k in ks); c4 = lambda q: sum(reg[k] == r and B[k]['w'] in SIDE[1][q] for k in ks)
-    R.append([r, int((ri == i).sum()), round(float(w[:, ri == i].sum(1).mean())), c(1), c4(1)])
+w = sim(lead)
 gap = lambda p: up(p, p[2]) - up(p, p[3])
 TESTS = []
 for n, v in (('All %d, middle value' % len(POLLS), lead), ('All %d, plain average' % len(POLLS), st.mean(map(gap, POLLS))),
@@ -53,7 +50,7 @@ for n, v in (('All %d, middle value' % len(POLLS), lead), ('All %d, plain averag
              ('All, plus News18–P-Value', st.median([*map(gap, POLLS), 66.6 - 26.4]))):
     q = summ(sim(v)); TESTS.append([n, round(v, 1), q['nda'], q['p']])
 grid = [x / 2 for x in range(-12, 21)]
-F = dict(asof=ASOF, lead=round(lead, 1), nda=round((two + lead) / 2, 1), ind=round((two - lead) / 2, 1), bsp=round(bsp, 1), seats=summ(w), reg=R,
+F = dict(asof=ASOF, lead=round(lead, 1), nda=round((two + lead) / 2, 1), ind=round((two - lead) / 2, 1), bsp=round(bsp, 1), seats=summ(w),
   grid=[[x, round(float(sim(x, 0, 2000).sum(1).mean()))] for x in grid], polls=[[p[0], p[1] + (', unverified' if p[0] in ONLINE else ''), p[2], p[3], p[6], p[7]] for p in POLLS], models=MODELS, tests=TESTS,
   close=int((abs(b + lead) < 5).sum()))
 F['oth'] = round(100 - F['nda'] - F['ind'] - F['bsp'], 1)

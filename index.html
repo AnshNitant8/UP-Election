@@ -15,7 +15,7 @@
   <div class="find">
     <label for="find">Find a region, district or seat</label>
     <input id="find" list="places" autocomplete="off" placeholder="Type a name"><datalist id="places"></datalist><p id="no" role="status"></p>
-    <div class="links"><button data-go="state">All of UP</button><button data-open="parties" id="who">Who supports each party</button><button data-open="next" id="next">2027 prediction</button></div>
+    <div class="links"><button data-go="state" data-home>All of UP</button><button data-open="battle" id="battle">Battleground seats</button><button data-open="parties" id="who">Who supports each party</button><button data-open="next" id="next">2027 prediction</button></div>
   </div>
   <main>
     <div class="top">
@@ -25,7 +25,7 @@
     <div class="mapbox"><svg id="m" role="group" aria-label="Map of Uttar Pradesh"></svg></div>
     <div class="row">
       <div id="key"></div>
-      <div class="opts"><label class="pick">Show<select id="mode"><option value="">Winning party</option><option value="BJP">Change in BJP vote</option><option value="SP">Change in SP vote</option><option value="BSP">Change in BSP vote</option><option value="INC">Change in Congress vote</option></select></label>
+      <div class="opts"><label class="pick">Show<select id="mode"><option value="">Winning party</option><option value="@">Winning alliance</option><option value="BJP">Change in BJP vote</option><option value="SP">Change in SP vote</option><option value="BSP">Change in BSP vote</option><option value="INC">Change in Congress vote</option></select></label>
       <label class="chk"><input type="checkbox" id="ls">Include Lok Sabha</label></div>
     </div>
     <div class="time"><button id="play" aria-label="Play through the elections"><svg width="20" height="22" viewBox="0 0 20 22"><path fill="currentColor" d="M2 1l17 10L2 21z"/></svg></button><div id="els" role="group" aria-label="Election"></div><button id="pres" aria-pressed="false">Present</button></div>

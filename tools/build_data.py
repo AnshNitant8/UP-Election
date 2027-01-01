@@ -59,6 +59,21 @@ for e in ES:
     if e[0]=='L':
         T[e]['v']=topv(ge[ge.year==int(e[2:])],sc); T[e]['mp']=ge[ge.year==int(e[2:])].sort_values('votes').groupby('pc_no').party.last().value_counts().to_dict()
     print(e,T[e]); 0 and print('  districts led',pd.Series([d['e'][e]['l'] for d in D]).value_counts().to_dict(),'ties',[d['n'] for d in D if 'x' in d['e'][e]])
+# Alliances as they fought each election: [NDA, the SP's side]. NISHAD candidates used the BJP symbol in 2024.
+SIDES={'AE2012':[['BJP'],['SP']],'LS2014':[['BJP','AD(S)'],['SP']],'AE2017':[['BJP','AD(S)','SBSP'],['SP','INC']],'LS2019':[['BJP','AD(S)'],['SP','BSP','RLD']],
+  'AE2022':[['BJP','AD(S)','NISHAD'],['SP','RLD','SBSP','APNDLK','NCP']],'LS2024':[['BJP','AD(S)','RLD','SBSP'],['SP','INC','AITC']]}
+NOW=[['BJP','AD(S)','NISHAD','RLD','SBSP'],['SP','INC']]
+def sides(q,S): T=q.votes.sum(); return [round(float(q[q.party.isin(s)].votes.sum()/T*100),1) for s in S]
+for e in ES:
+    y=int(e[2:]); q=(ae if e[0]=='A' else ga); q=q[q.year==y]
+    for d in D+REG: d['e'][e]['a']=sides(q[q.ac_no.isin(d['s'])],SIDES[e])
+    for k,z in q.groupby('ac_no'): S[int(k)].setdefault('a',{})[e]=sides(z,SIDES[e])
+    T[e]['a']=sides(q if e[0]=='A' else ge[ge.year==y],SIDES[e])
+# Exact 2022 winning margin in points, for the battleground lists
+for k,z in ae[(ae.year==2022)].groupby('ac_no'): v=z[z.party!='NOTA'].votes.nlargest(2).values; S[int(k)]['m']=round(float((v[0]-v[1])/z.votes.sum()*100),2)
+T['AE2022']['g']=sides(ae[ae.year==2022],NOW)+[sum(n for p,n in T['AE2022']['s'].items() if p in s) for s in NOW]
+for e in ES: print(e,T[e]['a'],[sum(n for p,n in T[e]['s'].items() if p in s) for s in SIDES[e]])
+print('grouped as in 2027',T['AE2022']['g'])
 def dump(f):
     J=lambda o:json.dumps(o,ensure_ascii=False,separators=(',',':'))
     f.write('{"w":1000,"h":%d,"T":%s,\n"D":[\n'%(H,J(T))+',\n'.join(J(d) for d in D)+'\n],\n"R":[\n'+',\n'.join(J(d) for d in REG)+'\n],\n"S":{\n'+',\n'.join(f'"{k}":{J(v)}' for k,v in S.items())+'\n}}\n')

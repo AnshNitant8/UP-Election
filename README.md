@@ -17,7 +17,7 @@ It is a static site with no build step. Serve this folder with any web server, f
 
 - The leading party in a district is the one with the most Assembly seats. If parties are level on seats, the one with more votes leads.
 - In Lok Sabha years the map shows which party was ahead inside each Assembly seat. Those figures leave out postal votes.
-- Vote shares are for single parties, not alliances, and the base includes NOTA.
+- Vote shares are for single parties unless “Winning alliance” is chosen, and the base includes NOTA. Alliances are counted as they fought each election (`SIDES` in `tools/build_data.py` and `core.js`; keep both in step).
 - Change in vote share is in percentage points, against the previous election of the same type.
 - The six regions are a grouping of districts made for this site, not official divisions.
 - To link to a view, use `#place-year`, for example `#varanasi-2022` or `#purvanchal-2017`.
@@ -27,6 +27,10 @@ Sources: Election Commission of India and TCPD results data; DataMeet boundaries
 ## Parties tab
 
 `parties.js` holds each party's reported support base, its sources and the Lokniti-CSDS post-poll figures. The figures are statewide survey estimates, often for alliances, and must not be shown by district or seat. `tools/build_survey.py` rewrites them from the report's source list.
+
+## Battleground seats
+
+Built in `app.js` from official results only. Closest: won by less than 5 points in 2022. Keep changing: the winner lost in both 2017 and 2022, not counting swaps between allies. Safe: one party won 2012, 2017 and 2022, the last time by 10 points or more. These are past results, never a forecast for a seat.
 
 ## 2027 tab
 
