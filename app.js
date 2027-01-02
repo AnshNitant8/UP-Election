@@ -285,7 +285,7 @@ function side(){
   const T = [['result', 'Result'], ['trend', 'Trend']]; if (o.k != 's') T.push(['places', {u: 'Regions', r: 'Districts', d: 'Seats'}[o.k]]); 
   const open = $('side').querySelector('.party[open]')?.dataset.p, svy = !!$('side').querySelector('.party[open] .svy[open]');
   const t = page || T.some(x => x[0] == tab) ? tab : 'result';
-  document.querySelectorAll('.links [data-open]').forEach(x => x.toggleAttribute('aria-current', !!page && x.dataset.open == tab));
+  document.querySelectorAll('.links button').forEach(x => (x.dataset.open ? page && x.dataset.open == tab : !page && cur.id == 'state') ? x.setAttribute('aria-current', 'true') : x.removeAttribute('aria-current'));
   $('side').innerHTML = (up.length ? `<nav class="path" aria-label="Place">${up.map(x => `<button data-go="${x.id}"${x == Q.state ? ' data-home' : ''}>${esc(x.n)}</button><span>/</span>`).join('')}${o.k == 's' && MAPPED[tab] ? `<button data-open="${tab}">${tab == 'res' ? 'Reserved seats' : 'Battleground'}</button><span>/</span>` : ''}${esc(page || o.n)}</nav>` : '')
     + `<h2 tabindex="-1">${esc(page || o.n)}${o.h && !page ? `<small lang="hi">${o.h}</small>` : ''}</h2>${page && t != 'next' ? '' : `<p class="lead">${esc(t == 'next' ? verdict() : lead(o))}</p>`}`
     + (page ? '<div class="page">' : `<div class="tabs" role="tablist">${T.map(([k, n]) => `<button role="tab" data-t="${k}" aria-selected="${k == t}">${n}</button>`).join('')}</div><div role="tabpanel">`) + `${{result, trend, places, parties, next, battle: ground, res: ground, status}[t](o)}</div>${about}`;
