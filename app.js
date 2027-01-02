@@ -345,6 +345,8 @@ load().then(q => {
   $('side').addEventListener('input', v => { if (v.target.id == 'gap') $('if').innerHTML = whatIf(+v.target.value) });
   $('pres').onclick = () => { stop(); const o = document.body.classList.toggle('show'); $('pres').setAttribute('aria-pressed', o); $('pres').textContent = o ? 'Exit presentation' : 'Present' };
   document.addEventListener('change', v => { if (v.target.matches('[data-ls],#ls')) { const inner = v.target.id != 'ls'; stop(); setLS(v.target.checked); if (inner) $('side').querySelector('[data-ls]').focus({preventScroll: true}) } });
+  // the focus ring is for keyboard users, so a click or tap does not draw it
+  addEventListener('pointerdown', () => document.body.classList.add('mouse'), true); addEventListener('keydown', () => document.body.classList.remove('mouse'), true);
   document.addEventListener('click', v => { const b = v.target.closest('[data-e],[data-per],[data-go],[data-v],[data-t],[data-open],[data-bf],[data-all]'); if (!b) return; const D = b.dataset;
     if (D.open) return openPage(D.open);
     if (D.bf || D.all) { if (D.bf) { bf = D.bf; all = false } else all = true; paint(); $('side').querySelector(D.bf ? `[data-bf=${bf}]` : 'tbody tr:nth-child(21) button').focus({preventScroll: true}); return }
