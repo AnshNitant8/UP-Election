@@ -41,3 +41,7 @@ Built in `app.js` from official results only. Closest: won by less than 5 points
 `status.js` is the one file to edit when election news changes: seat deals, candidates named, MLAs who changed party, vacancies and by-elections. Update `asof` at the same time and give every line a source. The "Holds now" table, the notes on seat pages and the marks in the battleground lists are worked out from it. In-charges are not candidates unless the party says so.
 
 Turnout is valid votes (with NOTA) as a share of registered voters, for Assembly elections only.
+
+## Make-or-break news
+
+`news` in `status.js` feeds the top of the 2027 status page. Each evening: rate the day's stories from 1 to 10 for how far they could move the result, add only those at 7 or more, open the source first, and keep what happened apart from the likely effect. Cover every party, give the other side's reply where one is reported, and merge follow-ups into the existing story. Re-rate older stories and remove those below 7. Aim for about 12. Then update `newsAsof`. `asof` covers the rest of the page.

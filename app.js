@@ -184,7 +184,11 @@ function status(){
   const then = {}, now = {}; Q.L.forEach(o => { const a = o.e.AE2022.l, t = today(o); then[a] = (then[a] || 0) + 1; now[t.p || 'Vacant'] = (now[t.p || 'Vacant'] || 0) + 1 });
   const P = by(then).map(x => x[0]), flips = STATUS.by.filter(b => b[2] != b[3]).length, seat = k => Q.P['seat-' + k];
   const go = k => `<tr class="go" data-go="seat-${k}"><td><button>${esc(seat(k).n)}</button>`;
-  return `<p class="intro">Where things stood on ${STATUS.asof}. The Election Commission has not announced the voting dates.</p>
+  const news = [...STATUS.news].sort((x, y) => y[1] - x[1] || (y[0] > x[0] ? 1 : -1));
+  const story = ([d, r, h, w, f, n, u, n2, u2]) => `<article class="story"><p class="when"><span>${new Date(d + 'T12:00').toLocaleDateString('en-GB', {day: 'numeric', month: 'long', year: 'numeric'})}</span><span><b>${r}</b>/10</span></p><h4>${esc(h)}</h4><p>${esc(w)}</p><p><b>How it could matter:</b> ${esc(f)}</p><p class="from">Source: ${src(n, u)}${n2 ? ', ' + src(n2, u2) : ''}</p></article>`;
+  return `<p class="intro">Seat deals, candidates and party changes as of ${STATUS.asof}. The Election Commission has not announced the voting dates.</p>
+    <h3>News that could make or break the election</h3><p class="note">The stories we rate 7 or more out of 10 for how far they could move the result. The rating and the likely effect are our judgement, not reported facts. Updated ${STATUS.newsAsof}.</p>
+    ${news.slice(0, 5).map(story).join('')}<details><summary>${news.length - 5} more stories</summary>${news.slice(5).map(story).join('')}</details>
     <h3>Seat deals</h3>${STATUS.deals.map(([w, s, t, n, u, n2, u2]) => `<div class="deal"><p><b>${esc(w)}</b><span>${esc(s)}</span></p><p>${esc(t)} ${src(n, u)}${n2 ? ', ' + src(n2, u2) : ''}</p></div>`).join('')}
     <h3>Candidates named so far</h3><table><thead><tr><th>Party</th><th>Names, of 403</th></tr></thead><tbody>${STATUS.named.map(([p, n, t, s, u, s2, u2]) => `<tr><td>${sw(p)}${esc(nm(p))}<small>${esc(t)} ${src(s, u)}${s2 ? ', ' + src(s2, u2) : ''}</small></td><td class="b">${n}</td></tr>`).join('')}</tbody></table>
     <p class="note">Search for a seat to see who has been named there.</p>
